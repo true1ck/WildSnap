@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WildSnap — Game Concept</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0e0e0e;
+    --paper: #f5f0e8;
+    --gold: #c8952a;
+    --gold-light: #f0c860;
+    --green: #2d5a27;
+    --green-mid: #4a8c40;
+    --green-light: #a8d8a0;
+    --red: #b83232;
+    --cream: #ede7d4;
+    --muted: #7a7060;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE TEXTURE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.4;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 80px 60px 60px;
+    position: relative;
+    background: var(--green);
+    overflow: hidden;
+  }
+
+  .hero-bg-circles {
+    position: absolute; inset: 0; pointer-events: none;
+  }
+  .hero-bg-circles circle { opacity: 0.06; }
+
+  .hero-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; letter-spacing: 0.25em;
+    color: var(--green-light);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    animation: fadeUp 0.8s ease both;
+  }
+
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(72px, 12vw, 140px);
+    font-weight: 900;
+    line-height: 0.9;
+    color: var(--paper);
+    animation: fadeUp 0.8s 0.1s ease both;
+  }
+
+  .hero-title span {
+    color: var(--gold-light);
+    font-style: italic;
+  }
+
+  .hero-tagline {
+    margin-top: 32px;
+    font-size: clamp(16px, 2vw, 22px);
+    color: var(--green-light);
+    max-width: 480px;
+    line-height: 1.6;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+
+  .hero-badge {
+    margin-top: 48px;
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--gold);
+    color: var(--ink);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px; font-weight: 500;
+    padding: 12px 24px; border-radius: 2px;
+    letter-spacing: 0.1em;
+    animation: fadeUp 0.8s 0.3s ease both;
+  }
+
+  .hero-animal {
+    position: absolute; right: -20px; bottom: 0;
+    font-size: clamp(180px, 25vw, 320px);
+    opacity: 0.12;
+    line-height: 1;
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .scroll-hint {
+    position: absolute; bottom: 32px; left: 60px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; letter-spacing: 0.2em;
+    color: var(--green-light); opacity: 0.6;
+    text-transform: uppercase;
+    writing-mode: vertical-rl;
+    animation: fadeUp 1s 0.6s ease both;
+  }
+
+  /* ── SECTIONS ── */
+  section {
+    padding: 100px 60px;
+    max-width: 1100px; margin: 0 auto;
+  }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(36px, 5vw, 64px);
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 48px;
+  }
+
+  /* ── GAME LOOP ── */
+  .loop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 2px;
+  }
+
+  .loop-step {
+    background: var(--cream);
+    padding: 40px 32px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.3s ease;
+  }
+  .loop-step:hover { transform: translateY(-4px); }
+
+  .loop-step::before {
+    content: attr(data-num);
+    position: absolute; top: -10px; right: 16px;
+    font-family: 'Playfair Display', serif;
+    font-size: 120px; font-weight: 900;
+    color: var(--ink); opacity: 0.04;
+    line-height: 1;
+  }
+
+  .loop-icon { font-size: 36px; margin-bottom: 16px; }
+
+  .loop-step h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700;
+    margin-bottom: 10px;
+  }
+
+  .loop-step p {
+    font-size: 14px; color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* ── RARITY SYSTEM ── */
+  .rarity-section { background: var(--ink); color: var(--paper); }
+  .rarity-section .section-label { color: var(--gold-light); }
+  .rarity-section h2 { color: var(--paper); }
+
+  .rarity-table {
+    display: flex; flex-direction: column; gap: 3px;
+  }
+
+  .rarity-row {
+    display: grid;
+    grid-template-columns: 140px 1fr 100px 200px;
+    align-items: center;
+    gap: 24px;
+    padding: 20px 28px;
+    background: rgba(255,255,255,0.04);
+    border-left: 3px solid transparent;
+    transition: all 0.3s ease;
+    cursor: default;
+  }
+  .rarity-row:hover { background: rgba(255,255,255,0.08); transform: translateX(6px); }
+
+  .rarity-row.common    { border-color: #888; }
+  .rarity-row.uncommon  { border-color: #4caf50; }
+  .rarity-row.rare      { border-color: #2196f3; }
+  .rarity-row.epic      { border-color: #9c27b0; }
+  .rarity-row.legendary { border-color: var(--gold); }
+  .rarity-row.mythic    { border-color: var(--red); }
+
+  .rarity-name {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px; font-weight: 500;
+    letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .rarity-row.common    .rarity-name { color: #aaa; }
+  .rarity-row.uncommon  .rarity-name { color: #66bb6a; }
+  .rarity-row.rare      .rarity-name { color: #64b5f6; }
+  .rarity-row.epic      .rarity-name { color: #ce93d8; }
+  .rarity-row.legendary .rarity-name { color: var(--gold-light); }
+  .rarity-row.mythic    .rarity-name { color: #ef9a9a; }
+
+  .rarity-examples { font-size: 13px; color: rgba(255,255,255,0.5); }
+
+  .rarity-points {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; font-weight: 700;
+    text-align: right;
+  }
+
+  .rarity-bar-wrap { height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; }
+  .rarity-bar { height: 100%; border-radius: 2px; transition: width 1s ease; }
+
+  /* ── SCORE FACTORS ── */
+  .factors-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 24px;
+  }
+
+  .factor-card {
+    border: 1.5px solid var(--cream);
+    padding: 32px 24px;
+    position: relative;
+  }
+
+  .factor-card .icon { font-size: 28px; margin-bottom: 12px; }
+  .factor-card h4 {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .factor-card p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  .factor-multiplier {
+    position: absolute; top: 16px; right: 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--gold);
+    background: #fef3d8;
+    padding: 3px 8px; border-radius: 2px;
+  }
+
+  /* ── VIRAL MECHANICS ── */
+  .viral-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 40px;
+  }
+
+  .viral-block h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px; margin-bottom: 12px;
+  }
+  .viral-block ul { list-style: none; }
+  .viral-block ul li {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--cream);
+    font-size: 14px; color: var(--muted);
+    display: flex; gap: 10px; align-items: flex-start;
+    line-height: 1.6;
+  }
+  .viral-block ul li::before {
+    content: '→';
+    color: var(--gold);
+    font-family: 'DM Mono', monospace;
+    flex-shrink: 0; margin-top: 1px;
+  }
+
+  /* ── MONETIZATION ── */
+  .mono-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;
+  }
+  .mono-card {
+    background: var(--cream);
+    padding: 32px 28px;
+  }
+  .mono-card .tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; letter-spacing: 0.2em;
+    color: var(--muted); text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .mono-card h4 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; margin-bottom: 10px;
+  }
+  .mono-card ul { list-style: none; }
+  .mono-card ul li {
+    font-size: 13px; color: var(--muted);
+    padding: 5px 0; border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+
+  /* ── TECHSTACK ── */
+  .tech-section { background: var(--ink); color: var(--paper); }
+  .tech-section .section-label { color: var(--gold-light); }
+  .tech-section h2 { color: var(--paper); }
+
+  .tech-pills {
+    display: flex; flex-wrap: wrap; gap: 12px;
+  }
+  .pill {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px; letter-spacing: 0.1em;
+    padding: 10px 18px;
+    border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.7);
+    transition: all 0.2s;
+    cursor: default;
+  }
+  .pill:hover { background: rgba(255,255,255,0.08); color: white; border-color: var(--gold); }
+  .pill.highlight { border-color: var(--gold); color: var(--gold-light); }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--green);
+    color: var(--green-light);
+    padding: 60px;
+    text-align: center;
+  }
+  footer .big {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 900; color: var(--paper);
+    margin-bottom: 16px;
+  }
+  footer p { font-size: 14px; opacity: 0.6; }
+
+  /* ── DIVIDER ── */
+  .divider { height: 2px; background: var(--cream); margin: 0 60px; }
+  .divider-dark { height: 1px; background: rgba(255,255,255,0.06); margin: 0 60px; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(-20px); }
+  }
+
+  /* ── SCORE EXAMPLE ── */
+  .score-example {
+    background: var(--ink); color: var(--paper);
+    padding: 40px; margin-top: 40px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+    align-items: center;
+  }
+  .score-snapshot { font-family: 'DM Mono', monospace; }
+  .score-snapshot .snap-label { font-size: 10px; letter-spacing: 0.2em; color: rgba(255,255,255,0.4); text-transform: uppercase; margin-bottom: 8px; }
+  .score-snapshot .snap-value { font-size: 64px; color: var(--gold-light); font-weight: 500; line-height: 1; }
+  .score-snapshot .snap-title { font-size: 13px; color: rgba(255,255,255,0.6); margin-top: 4px; }
+  .score-breakdown div {
+    display: flex; justify-content: space-between;
+    padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-size: 13px;
+  }
+  .score-breakdown .key { color: rgba(255,255,255,0.5); }
+  .score-breakdown .val { font-family: 'DM Mono', monospace; color: var(--gold-light); }
+
+  @media (max-width: 700px) {
+    .hero { padding: 60px 28px 40px; }
+    section { padding: 60px 28px; }
+    .divider, .divider-dark { margin: 0 28px; }
+    .viral-grid, .mono-grid { grid-template-columns: 1fr; }
+    .rarity-row { grid-template-columns: 110px 1fr 80px; }
+    .rarity-bar-wrap { display: none; }
+    .score-example { grid-template-columns: 1fr; }
+    footer { padding: 40px 28px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ HERO ══════════════ -->
+<div class="hero">
+  <svg class="hero-bg-circles" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
+    <circle cx="900" cy="400" r="500" fill="#a8d8a0"/>
+    <circle cx="200" cy="100" r="300" fill="#a8d8a0"/>
+  </svg>
+  <div class="hero-eyebrow">Game Concept Document · 2025</div>
+  <h1 class="hero-title">Wild<span>Snap</span></h1>
+  <p class="hero-tagline">Point. Shoot. Score. A wildlife photography game where the rarer the animal, the higher your glory.</p>
+  <div class="hero-badge">
+    <span>🦁</span> Pokémon GO × iNaturalist × Duolingo
+  </div>
+  <div class="hero-animal">🦋</div>
+  <div class="scroll-hint">Scroll to explore</div>
+</div>
+
+<!-- ══════════════ CORE CONCEPT ══════════════ -->
+<section>
+  <div class="section-label">01 — Core Concept</div>
+  <h2>The One-Line Pitch</h2>
+  <p style="font-size: clamp(18px, 2.5vw, 26px); max-width: 700px; line-height: 1.6; color: var(--muted);">
+    Players go outside, photograph real wild animals, and an AI identifies the species and awards points based on how rare it is globally. The world is your Pokédex.
+  </p>
+
+  <div class="score-example">
+    <div class="score-snapshot">
+      <div class="snap-label">You just snapped</div>
+      <div class="snap-value">4,750</div>
+      <div class="snap-title">🦅 Indian Spotted Eagle · <span style="color:#ce93d8">EPIC</span></div>
+    </div>
+    <div class="score-breakdown">
+      <div><span class="key">Base rarity score</span><span class="val">+3,000</span></div>
+      <div><span class="key">Photo quality bonus</span><span class="val">+800</span></div>
+      <div><span class="key">First in your city!</span><span class="val">+500</span></div>
+      <div><span class="key">Golden Hour shot</span><span class="val">+300</span></div>
+      <div><span class="key">Streak bonus (×1.5)</span><span class="val">×1.5</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════ GAME LOOP ══════════════ -->
+<section>
+  <div class="section-label">02 — Core Game Loop</div>
+  <h2>How It Works</h2>
+  <div class="loop-grid">
+    <div class="loop-step" data-num="1">
+      <div class="loop-icon">📍</div>
+      <h3>Go Outside</h3>
+      <p>The app shows a live map with "sighting zones" — hotspots where rare animals have been spotted recently. Players are pulled into the real world.</p>
+    </div>
+    <div class="loop-step" data-num="2">
+      <div class="loop-icon">📸</div>
+      <h3>Photograph</h3>
+      <p>Open WildSnap, point at any wild animal, and take a photo. No fake screenshots — AI verifies the image is real and taken in the wild.</p>
+    </div>
+    <div class="loop-step" data-num="3">
+      <div class="loop-icon">🤖</div>
+      <h3>AI Identifies</h3>
+      <p>On-device + cloud AI (like iNaturalist's model) identifies the species in under 3 seconds. It cross-checks IUCN Red List data for global rarity.</p>
+    </div>
+    <div class="loop-step" data-num="4">
+      <div class="loop-icon">⭐</div>
+      <h3>Score & Flex</h3>
+      <p>Score is calculated instantly. Players share their card to socials, compete on leaderboards, and earn badges. The dopamine loop is tight and fast.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════ RARITY SYSTEM ══════════════ -->
+<div style="background: var(--ink); padding: 2px 0;">
+<section class="rarity-section" style="max-width: 1100px; margin: 0 auto; padding: 100px 60px; background: var(--ink); color: var(--paper);">
+  <div class="section-label">03 — Rarity System</div>
+  <h2>The Score Tiers</h2>
+  <p style="font-size: 15px; color: rgba(255,255,255,0.45); margin-bottom: 40px; max-width: 600px; line-height: 1.7;">
+    Rarity is determined by IUCN Red List status + local population density + seasonal availability. A pigeon scores 10 pts. A Snow Leopard? That's a legend.
+  </p>
+
+  <div class="rarity-table">
+    <div class="rarity-row common">
+      <div class="rarity-name">Common</div>
+      <div class="rarity-examples">Pigeons, sparrows, crows, stray cats</div>
+      <div class="rarity-points" style="color:#aaa">10–50</div>
+      <div class="rarity-bar-wrap"><div class="rarity-bar" style="width:12%;background:#888"></div></div>
+    </div>
+    <div class="rarity-row uncommon">
+      <div class="rarity-name">Uncommon</div>
+      <div class="rarity-examples">Foxes, kingfishers, peacocks</div>
+      <div class="rarity-points" style="color:#66bb6a">100–300</div>
+      <div class="rarity-bar-wrap"><div class="rarity-bar" style="width:28%;background:#4caf50"></div></div>
+    </div>
+    <div class="rarity-row rare">
+      <div class="rarity-name">Rare</div>
+      <div class="rarity-examples">Otters, wild boar, barn owls</div>
+      <div class="rarity-points" style="color:#64b5f6">500–1,200</div>
+      <div class="rarity-bar-wrap"><div class="rarity-bar" style="width:48%;background:#2196f3"></div></div>
+    </div>
+    <div class="rarity-row epic">
+      <div class="rarity-name">Epic</div>
+      <div class="rarity-examples">Eagles, clouded leopards, manatees</div>
+      <div class="rarity-points" style="color:#ce93d8">2,000–5,000</div>
+      <div class="rarity-bar-wrap"><div class="rarity-bar" style="width:66%;background:#9c27b0"></div></div>
+    </div>
+    <div class="rarity-row legendary">
+      <div class="rarity-name">Legendary</div>
+      <div class="rarity-examples">Snow leopards, black rhinos, Iberian lynx</div>
+      <div class="rarity-points" style="color:var(--gold-light)">8,000–20,000</div>
+      <div class="rarity-bar-wrap"><div class="rarity-bar" style="width:82%;background:var(--gold)"></div></div>
+    </div>
+    <div class="rarity-row mythic">
+      <div class="rarity-name">Mythic</div>
+      <div class="rarity-examples">Amur leopard, Vaquita porpoise, Javan rhino</div>
+      <div class="rarity-points" style="color:#ef9a9a">50,000+</div>
+      <div class="rarity-bar-wrap"><div class="rarity-bar" style="width:100%;background:var(--red)"></div></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ══════════════ SCORING FACTORS ══════════════ -->
+<section>
+  <div class="section-label">04 — Scoring Formula</div>
+  <h2>Points = More Than Rarity</h2>
+  <p style="color: var(--muted); font-size: 15px; max-width: 600px; line-height: 1.7; margin-bottom: 40px;">
+    Every snap is scored across 6 axes. This prevents camping — even a common animal photographed brilliantly in the right conditions earns respect.
+  </p>
+  <div class="factors-grid">
+    <div class="factor-card">
+      <div class="icon">🦎</div>
+      <div class="factor-multiplier">Base ×1.0</div>
+      <h4>Species Rarity</h4>
+      <p>IUCN global status + local population rarity. Refreshes seasonally.</p>
+    </div>
+    <div class="factor-card">
+      <div class="icon">📷</div>
+      <div class="factor-multiplier">up to ×2.0</div>
+      <h4>Photo Quality</h4>
+      <p>AI scores sharpness, framing, lighting, and whether the animal fills the frame naturally.</p>
+    </div>
+    <div class="factor-card">
+      <div class="icon">🗺️</div>
+      <div class="factor-multiplier">up to ×1.5</div>
+      <h4>Location Bonus</h4>
+      <p>First sighting in your city/region/country. "Regional Exclusive" badge unlocked.</p>
+    </div>
+    <div class="factor-card">
+      <div class="icon">🌅</div>
+      <div class="factor-multiplier">up to ×1.3</div>
+      <h4>Time of Day</h4>
+      <p>Golden hour, dusk, and nocturnal shots get multipliers. Midnight owl = big points.</p>
+    </div>
+    <div class="factor-card">
+      <div class="icon">🔥</div>
+      <div class="factor-multiplier">up to ×3.0</div>
+      <h4>Daily Streak</h4>
+      <p>Snap at least one wild animal per day to grow your streak multiplier. Miss a day, it resets.</p>
+    </div>
+    <div class="factor-card">
+      <div class="icon">🎯</div>
+      <div class="factor-multiplier">+bonus pts</div>
+      <h4>Challenge Mode</h4>
+      <p>Weekly challenges like "Snap a raptor" or "Find a reptile." Bonus XP + exclusive badges.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════ VIRAL MECHANICS ══════════════ -->
+<section>
+  <div class="section-label">05 — Viral Mechanics</div>
+  <h2>Why People Share It</h2>
+  <div class="viral-grid">
+    <div class="viral-block">
+      <h3>Social Hooks</h3>
+      <ul>
+        <li>Auto-generated shareable "snap cards" styled like Pokémon cards with your photo, score, and rarity badge. One tap to Instagram/TikTok.</li>
+        <li>Weekly global leaderboard. Being #1 in your city is achievable; being #1 globally is aspirational.</li>
+        <li>Rare sighting alerts: "3 people just spotted a Snow Leopard in Nepal 🔥" — FOMO engine.</li>
+        <li>Friend duels: Challenge friends to a 7-day snap-off. Winner gets a trophy on their profile.</li>
+        <li>"WildSnap Wrapped" — annual report of your top snaps, rarest finds, and year rank. Viral by design.</li>
+      </ul>
+    </div>
+    <div class="viral-block">
+      <h3>Retention Engines</h3>
+      <ul>
+        <li>Seasonal events: Monarch butterfly migration = double points for 2 weeks. Drives real-world exploration.</li>
+        <li>Pokedex-style "Field Guide" — 10,000+ species to collect. Completion is addictive.</li>
+        <li>Guilds: Join a "Forest Guild" or "Ocean Guild." Collective sightings unlock group rewards.</li>
+        <li>Location-based legends: Every city has a "City Spirit" — its rarest animal. First to snap it gets a permanent city crown on their profile.</li>
+        <li>Real conservation tie-in: Verified sightings contribute to real biodiversity databases. Players feel they matter.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════ PROGRESSION ══════════════ -->
+<section>
+  <div class="section-label">06 — Player Progression</div>
+  <h2>From Beginner to Legend</h2>
+  <div class="loop-grid">
+    <div class="loop-step" data-num="1">
+      <div class="loop-icon">🌱</div>
+      <h3>Naturalist</h3>
+      <p><strong>0–1,000 XP.</strong> Unlock basic field guide. Can identify 50 species. Neighbourhood-level leaderboard.</p>
+    </div>
+    <div class="loop-step" data-num="2">
+      <div class="loop-icon">🔍</div>
+      <h3>Scout</h3>
+      <p><strong>1K–10K XP.</strong> Unlock sighting heatmap. City-level leaderboard. Can post to community feed.</p>
+    </div>
+    <div class="loop-step" data-num="3">
+      <div class="loop-icon">🏆</div>
+      <h3>Ranger</h3>
+      <p><strong>10K–100K XP.</strong> Access to exclusive weekly challenges. National leaderboard. Verified Ranger badge.</p>
+    </div>
+    <div class="loop-step" data-num="4">
+      <div class="loop-icon">🦅</div>
+      <h3>Apex Hunter</h3>
+      <p><strong>100K+ XP.</strong> Global leaderboard. Snap cards get animated effects. Name appears on species pages.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════ MONETIZATION ══════════════ -->
+<section>
+  <div class="section-label">07 — Monetization</div>
+  <h2>Making Money Without Ruining Fun</h2>
+  <div class="mono-grid">
+    <div class="mono-card">
+      <div class="tag">Freemium</div>
+      <h4>WildSnap Pro</h4>
+      <ul>
+        <li>Unlimited snaps per day (free = 10)</li>
+        <li>Advanced AI photo feedback</li>
+        <li>Offline species guide</li>
+        <li>Custom snap card themes</li>
+        <li style="font-weight:500; color: var(--ink);">$4.99 / month</li>
+      </ul>
+    </div>
+    <div class="mono-card">
+      <div class="tag">Cosmetics</div>
+      <h4>Snap Card Skins</h4>
+      <ul>
+        <li>Animated card effects for rare finds</li>
+        <li>Custom frames (holographic, vintage, etc.)</li>
+        <li>Profile badges and borders</li>
+        <li>Exclusive seasonal designs</li>
+        <li style="font-weight:500; color: var(--ink);">$0.99–$4.99 each</li>
+      </ul>
+    </div>
+    <div class="mono-card">
+      <div class="tag">Partners</div>
+      <h4>Conservation Brands</h4>
+      <ul>
+        <li>WWF / National Geographic challenges</li>
+        <li>Camera brand sponsorships</li>
+        <li>Gear discounts for top players</li>
+        <li>Eco-resort location quests</li>
+        <li style="font-weight:500; color: var(--ink);">B2B revenue stream</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ TECH STACK ══════════════ -->
+<div style="background: var(--ink); padding: 2px 0;">
+<section class="tech-section" style="max-width:1100px;margin:0 auto;padding:80px 60px;background:var(--ink);color:var(--paper);">
+  <div class="section-label">08 — Tech Stack</div>
+  <h2>What You Need to Build It</h2>
+  <p style="color:rgba(255,255,255,0.4);font-size:14px;margin-bottom:40px;max-width:600px;line-height:1.7;">
+    The MVP can be built lean. The species ID AI is the hardest part — but iNaturalist's open API and TensorFlow Lite models make it feasible from day one.
+  </p>
+  <div class="tech-pills">
+    <div class="pill highlight">Species ID — iNaturalist API</div>
+    <div class="pill highlight">IUCN Red List API</div>
+    <div class="pill">React Native (cross-platform)</div>
+    <div class="pill">TensorFlow Lite (on-device ID)</div>
+    <div class="pill">Firebase (realtime leaderboards)</div>
+    <div class="pill">Mapbox (sighting heatmaps)</div>
+    <div class="pill">Cloudinary (image processing)</div>
+    <div class="pill">Anti-cheat: GPS + EXIF metadata</div>
+    <div class="pill">Card generation: Canvas API / Sharp</div>
+    <div class="pill">Push notifications: OneSignal</div>
+    <div class="pill">Auth: Apple / Google Sign-In</div>
+    <div class="pill">Analytics: Amplitude</div>
+  </div>
+</section>
+</div>
+
+<!-- ══════════════ ANTI-CHEAT ══════════════ -->
+<section>
+  <div class="section-label">09 — Anti-Cheat</div>
+  <h2>Keeping It Real</h2>
+  <div class="factors-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px,1fr));">
+    <div class="factor-card">
+      <div class="icon">📡</div>
+      <h4>GPS Verification</h4>
+      <p>Photo must be taken at a real outdoor GPS location. Indoor shots are flagged and rejected.</p>
+    </div>
+    <div class="factor-card">
+      <div class="icon">🕒</div>
+      <h4>EXIF Metadata</h4>
+      <p>Server verifies photo timestamp and camera metadata. Screenshots from Google Images fail immediately.</p>
+    </div>
+    <div class="factor-card">
+      <div class="icon">🔬</div>
+      <h4>Liveness Detection</h4>
+      <p>AI checks that the animal is alive and in a natural, uncontrolled setting — not a zoo or stuffed animal.</p>
+    </div>
+    <div class="factor-card">
+      <div class="icon">👥</div>
+      <h4>Community Flagging</h4>
+      <p>High-score snaps are surfaced for community verification. Fake sightings lose all points + streak.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ FOOTER ══════════════ -->
+<footer>
+  <div class="big">Go outside. Shoot everything. 🌿</div>
+  <p>WildSnap — A game concept where every forest walk becomes an adventure</p>
+  <p style="margin-top:8px; font-family:'DM Mono',monospace; font-size:11px; letter-spacing:0.1em;">CONCEPT DOCUMENT · ALL RIGHTS TO CREATOR</p>
+</footer>
+
+</body>
+</html>

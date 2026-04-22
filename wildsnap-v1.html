@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WildSnap V1 — Full App Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+:root {
+  --bg: #0d1a0f;
+  --card: #141f12;
+  --card2: #1a2a18;
+  --border: rgba(255,255,255,0.08);
+  --text: #f0f4e8;
+  --muted: #7a9070;
+  --lime: #a8e830;
+  --lime2: #7ab820;
+  --amber: #f0b030;
+  --red: #f04848;
+  --blue: #48b8f0;
+  --purple: #c870f8;
+  --teal: #48e8c8;
+  --rare-common: #9aaa90;
+  --rare-uncommon: #48d868;
+  --rare-rare: #48a8f8;
+  --rare-epic: #c870f8;
+  --rare-legendary: #f8c830;
+  --rare-mythic: #f84848;
+}
+
+body {
+  background: #1a1a2e;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100vh;
+  font-family: 'Nunito', sans-serif;
+  overflow-x: hidden;
+  padding: 20px;
+  gap: 40px;
+  flex-wrap: wrap;
+}
+
+/* ── DEVICE FRAME ── */
+.device {
+  width: 390px;
+  background: #0a0a0a;
+  border-radius: 48px;
+  padding: 12px;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.1),
+    0 40px 80px rgba(0,0,0,0.7),
+    inset 0 0 0 1px rgba(255,255,255,0.05);
+  flex-shrink: 0;
+  position: relative;
+}
+
+.device-inner {
+  background: var(--bg);
+  border-radius: 38px;
+  overflow: hidden;
+  height: 844px;
+  position: relative;
+}
+
+/* Status bar */
+.statusbar {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px 0 28px;
+  background: var(--bg);
+  position: absolute; top:0; left:0; right:0; z-index: 100;
+}
+.statusbar-time {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px; font-weight: 500;
+  color: var(--text);
+}
+.statusbar-icons { display:flex; gap:6px; align-items:center; }
+.statusbar-icons span { font-size:12px; color:var(--text); }
+
+/* Bottom nav */
+.bottom-nav {
+  position: absolute; bottom:0; left:0; right:0; z-index:100;
+  height: 82px;
+  background: rgba(13,26,15,0.95);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: flex-start;
+  padding-top: 10px;
+}
+.nav-item {
+  flex:1;
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+  cursor:pointer;
+  transition: all 0.2s;
+  padding: 4px 0;
+}
+.nav-item .nav-icon { font-size:22px; transition:transform 0.2s; }
+.nav-item .nav-label {
+  font-size:10px; font-weight:700;
+  color: var(--muted);
+  letter-spacing:0.05em; text-transform:uppercase;
+  transition:color 0.2s;
+}
+.nav-item.active .nav-label { color: var(--lime); }
+.nav-item.active .nav-icon { transform:scale(1.15); }
+.nav-snap {
+  flex:1;
+  display:flex; flex-direction:column; align-items:center;
+  cursor:pointer; position:relative;
+}
+.snap-btn {
+  width:60px; height:60px;
+  background: linear-gradient(135deg, var(--lime), var(--lime2));
+  border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:26px;
+  margin-top:-24px;
+  box-shadow: 0 4px 20px rgba(168,232,48,0.5);
+  border: 3px solid var(--bg);
+  transition:transform 0.2s, box-shadow 0.2s;
+}
+.snap-btn:active { transform:scale(0.93); }
+.snap-btn-label {
+  font-size:10px; font-weight:700;
+  color: var(--lime); letter-spacing:0.05em;
+  margin-top:4px;
+}
+
+/* Screen content area */
+.screen-wrap {
+  position: absolute; top:44px; left:0; right:0; bottom:82px;
+  overflow-y: auto; overflow-x:hidden;
+}
+.screen-wrap::-webkit-scrollbar { display:none; }
+
+/* ── SCREENS ── */
+.screen { display:none; min-height:100%; }
+.screen.active { display:block; }
+
+/* ─── FEED SCREEN ─── */
+.feed-header {
+  padding: 16px 20px 12px;
+  display:flex; justify-content:space-between; align-items:center;
+  position:sticky; top:0; z-index:10;
+  background: rgba(13,26,15,0.9);
+  backdrop-filter:blur(12px);
+}
+.feed-logo {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:26px; color:var(--lime);
+  letter-spacing:0.05em;
+}
+.feed-header-right { display:flex; gap:12px; align-items:center; }
+.icon-btn {
+  width:36px; height:36px;
+  background: var(--card);
+  border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px; cursor:pointer;
+  border:1px solid var(--border);
+}
+
+/* Story row */
+.story-row {
+  display:flex; gap:12px;
+  padding: 8px 20px 16px;
+  overflow-x:auto;
+}
+.story-row::-webkit-scrollbar { display:none; }
+.story-item {
+  display:flex; flex-direction:column; align-items:center; gap:5px;
+  flex-shrink:0; cursor:pointer;
+}
+.story-ring {
+  width:60px; height:60px;
+  border-radius:50%;
+  padding:2px;
+  background: linear-gradient(135deg, var(--lime), var(--amber));
+}
+.story-ring.unseen { background: linear-gradient(135deg, var(--lime), var(--teal)); }
+.story-ring.seen { background: var(--card2); }
+.story-avatar {
+  width:100%; height:100%;
+  border-radius:50%;
+  background: var(--card);
+  display:flex; align-items:center; justify-content:center;
+  font-size:24px;
+  border:2px solid var(--bg);
+}
+.story-name { font-size:10px; color:var(--muted); font-weight:700; }
+
+/* Filter tabs */
+.filter-tabs {
+  display:flex; gap:8px; padding:0 20px 12px;
+  overflow-x:auto;
+}
+.filter-tabs::-webkit-scrollbar { display:none; }
+.ftab {
+  font-size:12px; font-weight:700;
+  padding:6px 14px;
+  border-radius:20px;
+  border:1px solid var(--border);
+  color:var(--muted);
+  white-space:nowrap;
+  cursor:pointer;
+  transition:all 0.2s;
+  flex-shrink:0;
+}
+.ftab.active { background:var(--lime); color:var(--bg); border-color:var(--lime); }
+
+/* Post card */
+.post-card {
+  background: var(--card);
+  margin: 0 16px 16px;
+  border-radius:20px;
+  overflow:hidden;
+  border:1px solid var(--border);
+}
+
+.post-header {
+  display:flex; align-items:center; gap:10px;
+  padding:12px 14px;
+}
+.post-avatar {
+  width:38px; height:38px; border-radius:50%;
+  background:var(--card2);
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px;
+  border:2px solid var(--lime);
+  flex-shrink:0;
+}
+.post-user-info { flex:1; }
+.post-username { font-size:13px; font-weight:800; color:var(--text); }
+.post-meta { font-size:11px; color:var(--muted); }
+.post-more { font-size:18px; color:var(--muted); cursor:pointer; }
+
+.post-image {
+  width:100%; aspect-ratio:1/1;
+  background:var(--card2);
+  display:flex; align-items:center; justify-content:center;
+  position:relative; overflow:hidden;
+}
+.post-image-emoji { font-size:80px; }
+.post-image-bg {
+  position:absolute; inset:0;
+  background:linear-gradient(135deg, #1a3a10, #0a1a08);
+}
+.rarity-badge {
+  position:absolute; top:12px; left:12px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px; font-weight:500;
+  padding:4px 10px; border-radius:4px;
+  letter-spacing:0.1em; text-transform:uppercase;
+}
+.rarity-epic { background:rgba(200,112,248,0.25); color:var(--purple); border:1px solid var(--purple); }
+.rarity-legendary { background:rgba(248,200,48,0.2); color:var(--rare-legendary); border:1px solid var(--rare-legendary); }
+.rarity-rare { background:rgba(72,168,248,0.2); color:var(--blue); border:1px solid var(--blue); }
+.rarity-common { background:rgba(154,170,144,0.2); color:var(--rare-common); border:1px solid var(--rare-common); }
+.rarity-mythic { background:rgba(248,72,72,0.2); color:var(--red); border:1px solid var(--red); }
+
+.score-pill {
+  position:absolute; top:12px; right:12px;
+  background:rgba(0,0,0,0.7);
+  backdrop-filter:blur(8px);
+  border-radius:20px; padding:4px 10px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px; font-weight:500; color:var(--amber);
+  border:1px solid rgba(240,176,48,0.3);
+}
+.crown-badge {
+  position:absolute; bottom:12px; left:12px;
+  background:rgba(0,0,0,0.7);
+  backdrop-filter:blur(8px);
+  border-radius:8px; padding:4px 10px;
+  font-size:11px; color:var(--amber);
+  display:flex; gap:5px; align-items:center;
+}
+.crown-badge span { font-size:10px; font-weight:700; }
+
+.post-actions {
+  display:flex; gap:6px; align-items:center;
+  padding:10px 14px;
+}
+.post-action-btn {
+  display:flex; align-items:center; gap:5px;
+  padding:6px 12px; border-radius:12px;
+  background:var(--card2); border:1px solid var(--border);
+  font-size:12px; font-weight:700; color:var(--muted);
+  cursor:pointer; transition:all 0.15s;
+}
+.post-action-btn.liked { color:var(--red); border-color:rgba(240,72,72,0.4); background:rgba(240,72,72,0.1); }
+.post-action-btn.fire  { color:var(--amber); }
+
+.post-footer { padding:4px 14px 14px; }
+.post-species { font-size:14px; font-weight:800; color:var(--text); margin-bottom:2px; }
+.post-location { font-size:11px; color:var(--muted); margin-bottom:8px; }
+.post-caption { font-size:12px; color:var(--muted); line-height:1.5; }
+.post-caption strong { color:var(--text); }
+
+/* Comment preview */
+.comment-preview {
+  margin-top:8px;
+  background:var(--card2);
+  border-radius:10px; padding:8px 10px;
+}
+.comment-preview p {
+  font-size:11px; color:var(--muted); line-height:1.5;
+}
+.comment-preview strong { color:var(--text); }
+
+/* Best of the day banner */
+.best-banner {
+  margin:0 16px 16px;
+  background:linear-gradient(135deg,rgba(248,200,48,0.15),rgba(168,232,48,0.1));
+  border:1px solid rgba(248,200,48,0.3);
+  border-radius:16px; padding:14px 16px;
+}
+.best-banner-title {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:18px; color:var(--amber);
+  letter-spacing:0.1em; margin-bottom:10px;
+  display:flex; align-items:center; gap:8px;
+}
+.best-cards {
+  display:flex; gap:10px; overflow-x:auto;
+}
+.best-cards::-webkit-scrollbar { display:none; }
+.best-mini {
+  flex-shrink:0; width:90px;
+  background:var(--card2);
+  border-radius:12px; overflow:hidden;
+  border:1px solid var(--border);
+  cursor:pointer;
+}
+.best-mini-img {
+  height:70px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:32px;
+  background:linear-gradient(135deg, #1a3010, #0a1808);
+}
+.best-mini-info { padding:6px; }
+.best-mini-name { font-size:9px; font-weight:800; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.best-mini-score { font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--amber); }
+
+/* ─── MAP SCREEN ─── */
+.map-screen { background:var(--bg); height:100%; position:relative; }
+.map-placeholder {
+  width:100%; height:300px;
+  background:linear-gradient(180deg, #0a1a08 0%, #142010 100%);
+  position:relative; overflow:hidden;
+}
+.map-grid {
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(168,232,48,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(168,232,48,0.05) 1px, transparent 1px);
+  background-size:40px 40px;
+}
+.map-pin { position:absolute; font-size:24px; animation:pulse 2s infinite; cursor:pointer; }
+@keyframes pulse {
+  0%,100% { transform:scale(1); }
+  50% { transform:scale(1.15); }
+}
+.map-pin-ring {
+  position:absolute;
+  width:40px; height:40px;
+  border-radius:50%;
+  border:2px solid;
+  animation:ripple 2s infinite;
+  transform:translate(-50%,-50%);
+}
+@keyframes ripple {
+  0% { transform:translate(-50%,-50%) scale(0.5); opacity:1; }
+  100% { transform:translate(-50%,-50%) scale(2); opacity:0; }
+}
+.map-you-dot {
+  position:absolute; bottom:30%; left:50%;
+  transform:translate(-50%,-50%);
+  font-size:20px;
+}
+
+.nearby-section { padding:16px 20px 0; }
+.nearby-title {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:20px; color:var(--text); letter-spacing:0.08em;
+  margin-bottom:12px;
+  display:flex; justify-content:space-between; align-items:center;
+}
+.nearby-title span { font-size:11px; font-family:'Nunito',sans-serif; color:var(--lime); font-weight:700; }
+
+.sighting-row {
+  display:flex; align-items:center; gap:12px;
+  background:var(--card); border-radius:14px;
+  padding:12px; margin-bottom:10px;
+  border:1px solid var(--border); cursor:pointer;
+  transition:background 0.2s;
+}
+.sighting-row:active { background:var(--card2); }
+.sighting-emoji { font-size:32px; width:48px; height:48px; display:flex; align-items:center; justify-content:center;
+  background:var(--card2); border-radius:12px; flex-shrink:0; }
+.sighting-info { flex:1; }
+.sighting-name { font-size:14px; font-weight:800; color:var(--text); margin-bottom:2px; }
+.sighting-meta { font-size:11px; color:var(--muted); }
+.sighting-dist { font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--lime); }
+.sighting-rarity { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+/* Alert banner */
+.alert-banner {
+  margin:0 16px 12px;
+  background:linear-gradient(90deg,rgba(248,72,72,0.15),rgba(200,112,248,0.1));
+  border:1px solid rgba(248,72,72,0.4);
+  border-radius:12px; padding:10px 14px;
+  display:flex; gap:10px; align-items:center;
+}
+.alert-icon { font-size:20px; }
+.alert-text { font-size:12px; font-weight:700; color:var(--text); line-height:1.4; }
+.alert-text span { color:var(--red); }
+
+/* ─── PROFILE SCREEN ─── */
+.profile-bg {
+  height:180px;
+  background:linear-gradient(180deg,#1a3a10,#0d1a0f);
+  position:relative; overflow:hidden;
+}
+.profile-bg-emoji { position:absolute; font-size:100px; right:-10px; bottom:-10px; opacity:0.15; }
+.profile-avatar {
+  width:80px; height:80px; border-radius:50%;
+  background:var(--card); border:3px solid var(--lime);
+  display:flex; align-items:center; justify-content:center;
+  font-size:40px;
+  position:absolute; bottom:-40px; left:20px;
+}
+.profile-crown { position:absolute; top:-12px; left:50%; transform:translateX(-50%); font-size:20px; }
+
+.profile-info { padding:52px 20px 16px; }
+.profile-name { font-size:22px; font-weight:800; color:var(--text); }
+.profile-handle { font-size:12px; color:var(--muted); font-family:'JetBrains Mono',monospace; margin-bottom:10px; }
+.profile-rank {
+  display:inline-flex; align-items:center; gap:6px;
+  background:rgba(168,232,48,0.1);
+  border:1px solid rgba(168,232,48,0.3);
+  border-radius:20px; padding:4px 12px;
+  font-size:11px; font-weight:700; color:var(--lime);
+  margin-bottom:16px;
+}
+
+.profile-stats {
+  display:grid; grid-template-columns:repeat(4,1fr); gap:2px;
+  margin-bottom:20px;
+}
+.stat-box {
+  background:var(--card); border-radius:12px; padding:12px 8px;
+  text-align:center;
+}
+.stat-val {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:24px; color:var(--lime); letter-spacing:0.05em;
+  line-height:1;
+}
+.stat-label { font-size:9px; color:var(--muted); font-weight:700; text-transform:uppercase; margin-top:2px; }
+
+.streak-banner {
+  background:linear-gradient(90deg,rgba(240,176,48,0.15),rgba(168,232,48,0.08));
+  border:1px solid rgba(240,176,48,0.3);
+  border-radius:12px; padding:12px 14px;
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:16px;
+}
+.streak-left .streak-val {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:32px; color:var(--amber); line-height:1;
+}
+.streak-left .streak-label { font-size:11px; color:var(--muted); }
+.streak-fire { font-size:40px; }
+
+.section-title {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:18px; color:var(--text);
+  letter-spacing:0.08em; margin-bottom:12px;
+}
+
+.collection-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:20px; }
+.coll-item {
+  background:var(--card); border-radius:12px;
+  aspect-ratio:1; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:4px;
+  border:1px solid var(--border); cursor:pointer;
+  position:relative; overflow:hidden;
+}
+.coll-emoji { font-size:28px; }
+.coll-name { font-size:9px; font-weight:700; color:var(--muted); text-align:center; line-height:1.2; }
+.coll-score { font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--amber); }
+.coll-rarity-dot { position:absolute; top:6px; right:6px; width:8px; height:8px; border-radius:50%; }
+
+/* Crown list */
+.crown-list { margin-bottom:20px; }
+.crown-item {
+  display:flex; align-items:center; gap:10px;
+  background:var(--card); border-radius:12px; padding:10px 12px;
+  margin-bottom:8px; border:1px solid rgba(248,200,48,0.2);
+}
+.crown-emoji { font-size:24px; }
+.crown-info { flex:1; }
+.crown-species { font-size:13px; font-weight:800; color:var(--text); }
+.crown-location { font-size:10px; color:var(--amber); }
+
+/* ─── LEADERBOARD SCREEN ─── */
+.lb-screen { padding:16px 20px; }
+.lb-header {
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:16px;
+}
+.lb-title {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:26px; letter-spacing:0.05em; color:var(--text);
+}
+.lb-tabs {
+  display:flex; gap:6px; margin-bottom:16px;
+}
+.lb-tab {
+  font-size:11px; font-weight:700;
+  padding:6px 14px; border-radius:20px;
+  border:1px solid var(--border); color:var(--muted);
+  cursor:pointer; transition:all 0.2s;
+}
+.lb-tab.active { background:var(--lime); color:var(--bg); border-color:var(--lime); }
+
+.lb-scope {
+  display:flex; gap:8px; margin-bottom:16px;
+  overflow-x:auto;
+}
+.lb-scope::-webkit-scrollbar { display:none; }
+.scope-btn {
+  font-size:11px; font-weight:700;
+  padding:5px 12px; border-radius:8px;
+  background:var(--card); color:var(--muted);
+  border:1px solid var(--border); cursor:pointer;
+  white-space:nowrap; flex-shrink:0;
+  transition:all 0.2s;
+}
+.scope-btn.active { background:rgba(168,232,48,0.15); color:var(--lime); border-color:var(--lime); }
+
+/* Top 3 podium */
+.podium {
+  display:flex; justify-content:center; align-items:flex-end;
+  gap:12px; margin-bottom:20px; height:140px;
+}
+.podium-item {
+  display:flex; flex-direction:column; align-items:center;
+  gap:4px; flex:1;
+}
+.podium-avatar {
+  width:52px; height:52px; border-radius:50%;
+  background:var(--card);
+  display:flex; align-items:center; justify-content:center;
+  font-size:28px;
+  border:2px solid;
+  position:relative;
+}
+.podium-crown { position:absolute; top:-14px; left:50%; transform:translateX(-50%); font-size:16px; }
+.podium-name { font-size:10px; font-weight:800; color:var(--text); }
+.podium-pts { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--amber); }
+.podium-base {
+  width:100%; border-radius:8px 8px 4px 4px;
+  display:flex; align-items:center; justify-content:center;
+}
+.p1 .podium-avatar { border-color:var(--amber); }
+.p1 .podium-base { height:60px; background:linear-gradient(180deg,rgba(248,200,48,0.3),rgba(248,200,48,0.1)); }
+.p2 .podium-avatar { border-color:#c0c8c0; }
+.p2 .podium-base { height:44px; background:linear-gradient(180deg,rgba(192,200,192,0.2),rgba(192,200,192,0.05)); }
+.p3 .podium-avatar { border-color:#c89060; }
+.p3 .podium-base { height:32px; background:linear-gradient(180deg,rgba(200,144,96,0.2),rgba(200,144,96,0.05)); }
+.podium-rank { font-family:'Bebas Neue',sans-serif; font-size:18px; color:rgba(255,255,255,0.2); }
+
+.lb-list { display:flex; flex-direction:column; gap:6px; }
+.lb-row {
+  display:flex; align-items:center; gap:10px;
+  background:var(--card); border-radius:12px; padding:10px 12px;
+  border:1px solid var(--border);
+}
+.lb-row.you { border-color:rgba(168,232,48,0.4); background:rgba(168,232,48,0.05); }
+.lb-rank {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:20px; width:28px; text-align:center;
+  color:var(--muted);
+}
+.lb-avatar { font-size:24px; width:36px; height:36px; display:flex; align-items:center; justify-content:center;
+  background:var(--card2); border-radius:50%; }
+.lb-info { flex:1; }
+.lb-name { font-size:13px; font-weight:800; color:var(--text); }
+.lb-sub { font-size:10px; color:var(--muted); }
+.lb-score {
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px; color:var(--amber); font-weight:500;
+}
+.lb-badge { font-size:14px; }
+
+/* ─── CHALLENGES SCREEN ─── */
+.challenge-screen { padding:0 16px 16px; }
+.challenge-header { padding:16px 4px 12px; }
+.challenge-header-title {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:28px; letter-spacing:0.05em;
+}
+.challenge-header-sub { font-size:12px; color:var(--muted); }
+
+.weekly-card {
+  background:linear-gradient(135deg, #1a3a10, #253a18);
+  border:1px solid rgba(168,232,48,0.3);
+  border-radius:20px; padding:20px;
+  margin-bottom:16px; position:relative; overflow:hidden;
+}
+.weekly-card::after {
+  content:'🏆';
+  position:absolute; right:-8px; bottom:-8px;
+  font-size:80px; opacity:0.1;
+}
+.weekly-label { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--lime); letter-spacing:0.2em; margin-bottom:6px; }
+.weekly-title { font-size:18px; font-weight:800; color:var(--text); margin-bottom:8px; }
+.weekly-desc { font-size:12px; color:var(--muted); line-height:1.5; margin-bottom:14px; }
+.weekly-progress-wrap { background:rgba(0,0,0,0.3); border-radius:20px; height:8px; margin-bottom:6px; }
+.weekly-progress-bar { height:100%; border-radius:20px; background:linear-gradient(90deg,var(--lime2),var(--lime)); }
+.weekly-progress-label { font-size:11px; color:var(--muted); display:flex; justify-content:space-between; }
+.weekly-reward { display:flex; align-items:center; gap:6px; margin-top:12px; }
+.reward-pill {
+  font-size:11px; font-weight:700; padding:4px 10px;
+  background:rgba(240,176,48,0.15); border:1px solid rgba(240,176,48,0.3);
+  border-radius:20px; color:var(--amber);
+}
+
+.challenge-list { display:flex; flex-direction:column; gap:10px; }
+.challenge-item {
+  background:var(--card); border-radius:16px;
+  padding:14px; border:1px solid var(--border);
+  display:flex; align-items:center; gap:12px;
+}
+.challenge-icon {
+  width:44px; height:44px; border-radius:12px;
+  background:var(--card2);
+  display:flex; align-items:center; justify-content:center;
+  font-size:24px; flex-shrink:0;
+}
+.challenge-info { flex:1; }
+.challenge-name { font-size:13px; font-weight:800; color:var(--text); margin-bottom:3px; }
+.challenge-desc { font-size:11px; color:var(--muted); line-height:1.4; }
+.challenge-mini-prog { margin-top:6px; background:var(--card2); border-radius:10px; height:4px; }
+.challenge-mini-bar { height:100%; border-radius:10px; background:var(--lime); }
+.challenge-pts {
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px; color:var(--amber);
+  font-weight:500; text-align:right;
+  white-space:nowrap;
+}
+
+/* ─── SNAP SCREEN ─── */
+.snap-screen {
+  background:#000;
+  display:flex; flex-direction:column;
+  position:relative;
+}
+.camera-view {
+  flex:1;
+  background:linear-gradient(135deg,#0a1a08,#142010);
+  display:flex; align-items:center; justify-content:center;
+  position:relative; height:440px;
+  overflow:hidden;
+}
+.camera-grid-lines {
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px);
+  background-size:calc(100%/3) calc(100%/3);
+}
+.camera-subject { font-size:90px; animation:breathe 3s ease-in-out infinite; }
+@keyframes breathe { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+.camera-focus-ring {
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  pointer-events:none;
+}
+.focus-ring {
+  width:160px; height:160px;
+  border:2px solid rgba(168,232,48,0.6);
+  border-radius:4px;
+  animation:focusPulse 2s ease-in-out infinite;
+}
+@keyframes focusPulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.02)} }
+.focus-corner {
+  position:absolute; width:20px; height:20px;
+  border:2px solid var(--lime);
+}
+.fc-tl { top:0; left:0; border-right:none; border-bottom:none; }
+.fc-tr { top:0; right:0; border-left:none; border-bottom:none; }
+.fc-bl { bottom:0; left:0; border-right:none; border-top:none; }
+.fc-br { bottom:0; right:0; border-left:none; border-top:none; }
+
+.camera-hint {
+  position:absolute; bottom:16px;
+  background:rgba(0,0,0,0.6); backdrop-filter:blur(8px);
+  border-radius:20px; padding:6px 14px;
+  font-size:11px; color:rgba(255,255,255,0.6);
+  border:1px solid rgba(255,255,255,0.1);
+}
+.camera-top-bar {
+  position:absolute; top:0; left:0; right:0;
+  padding:12px 16px;
+  display:flex; justify-content:space-between; align-items:center;
+}
+.cam-badge {
+  background:rgba(0,0,0,0.6); backdrop-filter:blur(8px);
+  border-radius:20px; padding:5px 12px;
+  font-size:11px; font-weight:700;
+  border:1px solid rgba(255,255,255,0.1);
+}
+.cam-badge.rec { color:var(--red); }
+.cam-badge.streak { color:var(--amber); }
+
+.snap-controls {
+  background:#000; padding:16px 20px 20px;
+}
+.snap-controls-row {
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+}
+.snap-side-btn {
+  width:48px; height:48px; border-radius:50%;
+  background:rgba(255,255,255,0.08);
+  display:flex; align-items:center; justify-content:center;
+  font-size:22px; cursor:pointer;
+}
+.snap-main-btn {
+  width:72px; height:72px; border-radius:50%;
+  background:#fff;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer;
+  box-shadow:0 0 0 4px rgba(255,255,255,0.15);
+  transition:all 0.15s;
+}
+.snap-main-btn:active { transform:scale(0.92); }
+.snap-main-inner {
+  width:60px; height:60px; border-radius:50%;
+  background:#fff; border:2px solid rgba(0,0,0,0.15);
+}
+.snap-tips {
+  display:flex; gap:8px; margin-top:14px; overflow-x:auto;
+}
+.snap-tips::-webkit-scrollbar { display:none; }
+.snap-tip {
+  font-size:10px; font-weight:700;
+  padding:4px 10px; border-radius:20px;
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.1);
+  color:rgba(255,255,255,0.5);
+  white-space:nowrap; flex-shrink:0;
+}
+.snap-tip.active { background:rgba(168,232,48,0.15); border-color:rgba(168,232,48,0.4); color:var(--lime); }
+
+/* ─── SCORE REVEAL OVERLAY ─── */
+.score-reveal {
+  position:absolute; inset:0; z-index:200;
+  background:rgba(0,0,0,0.9);
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:30px 20px;
+  display:none;
+}
+.score-reveal.show { display:flex; }
+.reveal-card {
+  width:100%;
+  background:var(--card);
+  border-radius:24px;
+  padding:24px;
+  border:2px solid var(--purple);
+  box-shadow:0 0 40px rgba(200,112,248,0.3);
+  text-align:center;
+  animation:cardReveal 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+@keyframes cardReveal {
+  from{transform:scale(0.7) translateY(40px);opacity:0}
+  to{transform:scale(1) translateY(0);opacity:1}
+}
+.reveal-rarity {
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px; letter-spacing:0.3em; text-transform:uppercase;
+  color:var(--purple); margin-bottom:12px;
+}
+.reveal-animal { font-size:80px; margin-bottom:8px; }
+.reveal-name { font-size:22px; font-weight:800; color:var(--text); margin-bottom:4px; }
+.reveal-sci { font-size:11px; color:var(--muted); font-style:italic; margin-bottom:20px; }
+.reveal-score {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:72px; color:var(--purple);
+  letter-spacing:0.05em; line-height:1;
+  animation:countUp 1s ease;
+}
+.reveal-score-label { font-size:12px; color:var(--muted); margin-bottom:16px; }
+.reveal-breakdown {
+  display:flex; flex-direction:column; gap:6px; margin-bottom:20px;
+}
+.reveal-row {
+  display:flex; justify-content:space-between;
+  font-size:12px; color:var(--muted);
+  padding:5px 0; border-bottom:1px solid var(--border);
+}
+.reveal-row span { color:var(--lime); font-family:'JetBrains Mono',monospace; }
+.reveal-btns { display:flex; gap:10px; }
+.reveal-btn {
+  flex:1; padding:12px;
+  border-radius:14px; font-size:13px; font-weight:800;
+  cursor:pointer; transition:all 0.15s;
+  border:none;
+}
+.reveal-btn.share { background:var(--lime); color:var(--bg); }
+.reveal-btn.close { background:var(--card2); color:var(--text); border:1px solid var(--border); }
+.first-city-toast {
+  background:linear-gradient(135deg,rgba(248,200,48,0.2),rgba(240,176,48,0.1));
+  border:1px solid var(--amber);
+  border-radius:12px; padding:10px 14px;
+  margin-bottom:16px;
+  font-size:12px; font-weight:700; color:var(--amber);
+  display:flex; align-items:center; gap:8px;
+}
+
+/* ─── NOTIFICATIONS ─── */
+.notif-dot {
+  position:absolute; top:2px; right:2px;
+  width:8px; height:8px; background:var(--red);
+  border-radius:50%; border:2px solid var(--bg);
+}
+
+/* ─── COMMENT MODAL ─── */
+.comment-modal {
+  position:absolute; inset:0; z-index:150;
+  background:rgba(0,0,0,0.7);
+  display:none;
+  align-items:flex-end;
+}
+.comment-modal.show { display:flex; }
+.comment-sheet {
+  width:100%;
+  background:var(--card);
+  border-radius:24px 24px 0 0;
+  padding:16px 16px 30px;
+  max-height:70%;
+  animation:slideUp 0.3s ease;
+}
+@keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+.comment-sheet-handle {
+  width:40px; height:4px; background:var(--border);
+  border-radius:2px; margin:0 auto 16px;
+}
+.comment-sheet-title { font-size:15px; font-weight:800; color:var(--text); margin-bottom:14px; }
+.comment-list { display:flex; flex-direction:column; gap:10px; margin-bottom:14px; }
+.comment-item { display:flex; gap:8px; }
+.comment-ava { font-size:20px; width:30px; height:30px; display:flex; align-items:center; justify-content:center;
+  background:var(--card2); border-radius:50%; flex-shrink:0; }
+.comment-bubble {
+  background:var(--card2); border-radius:12px; padding:8px 10px;
+  flex:1;
+}
+.comment-user { font-size:11px; font-weight:800; color:var(--lime); }
+.comment-text { font-size:12px; color:var(--muted); line-height:1.4; }
+.comment-input-row { display:flex; gap:8px; }
+.comment-input {
+  flex:1; background:var(--card2); border:1px solid var(--border);
+  border-radius:20px; padding:10px 14px;
+  font-size:13px; color:var(--text); outline:none;
+  font-family:'Nunito',sans-serif;
+}
+.comment-send {
+  width:40px; height:40px; border-radius:50%;
+  background:var(--lime); display:flex; align-items:center; justify-content:center;
+  font-size:16px; cursor:pointer; flex-shrink:0;
+}
+
+/* ─── OUTER LAYOUT ─── */
+.outer-panel {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 20px;
+  padding: 28px;
+  max-width: 340px;
+  flex-shrink:0;
+}
+.outer-panel h3 {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:22px; letter-spacing:0.08em;
+  color:#a8e830; margin-bottom:4px;
+}
+.outer-panel p { font-size:13px; color:rgba(255,255,255,0.45); line-height:1.6; }
+.outer-panel ul {
+  list-style:none; margin-top:14px;
+  display:flex; flex-direction:column; gap:8px;
+}
+.outer-panel ul li {
+  font-size:12px; color:rgba(255,255,255,0.55);
+  display:flex; gap:8px; align-items:flex-start;
+  line-height:1.5;
+}
+.outer-panel ul li::before { content:'→'; color:#a8e830; font-size:10px; margin-top:2px; flex-shrink:0; }
+.panel-divider { height:1px; background:rgba(255,255,255,0.06); margin:14px 0; }
+
+.platform-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.plat-chip {
+  font-size:11px; font-weight:700;
+  padding:5px 12px; border-radius:8px;
+  border:1px solid rgba(255,255,255,0.12);
+  color:rgba(255,255,255,0.5);
+}
+.plat-chip.rec { background:rgba(168,232,48,0.12); border-color:rgba(168,232,48,0.3); color:#a8e830; }
+</style>
+</head>
+<body>
+
+<!-- SIDE PANEL LEFT: Platform Decision -->
+<div class="outer-panel" style="align-self:flex-start; margin-top:20px;">
+  <h3>📱 Platform Decision</h3>
+  <p>V1 recommendation for WildSnap:</p>
+  <div class="platform-chips">
+    <div class="plat-chip rec">iOS App ✓</div>
+    <div class="plat-chip rec">Android App ✓</div>
+    <div class="plat-chip">Web App — Later</div>
+  </div>
+  <div class="panel-divider"></div>
+  <p style="margin-bottom:6px;"><strong style="color:rgba(255,255,255,0.7)">Why Native Mobile First?</strong></p>
+  <ul>
+    <li>Camera access is the core mechanic — native gives you raw camera control, real-time AI, and GPS that PWAs can't match</li>
+    <li>Push notifications for "rare sighting nearby" are critical — only native apps do this reliably</li>
+    <li>App stores = organic discovery and trust from day one</li>
+    <li>Instagram-style card sharing works best from a native share sheet</li>
+  </ul>
+  <div class="panel-divider"></div>
+  <p><strong style="color:rgba(255,255,255,0.7)">Build Strategy:</strong> React Native + Expo. One codebase ships iOS + Android. Use iNaturalist open API for species ID. Firebase for real-time feeds and leaderboards.</p>
+</div>
+
+<!-- PHONE MOCKUP -->
+<div style="display:flex; flex-direction:column; align-items:center; gap:16px;">
+<div style="font-family:'Bebas Neue',sans-serif; font-size:28px; color:#a8e830; letter-spacing:0.1em; text-align:center;">WILDSNAP V1 — INTERACTIVE PROTOTYPE</div>
+<div style="font-size:12px; color:rgba(255,255,255,0.35); font-family:monospace; text-align:center;">Tap the bottom nav to switch screens</div>
+
+<div class="device">
+  <div class="device-inner">
+    <!-- Status Bar -->
+    <div class="statusbar">
+      <div class="statusbar-time">9:41</div>
+      <div class="statusbar-icons">
+        <span>●●●●</span>
+        <span>WiFi</span>
+        <span>🔋</span>
+      </div>
+    </div>
+
+    <!-- Screen Wrapper -->
+    <div class="screen-wrap">
+
+      <!-- ══ FEED SCREEN ══ -->
+      <div class="screen active" id="screen-feed">
+        <div class="feed-header">
+          <div class="feed-logo">WildSnap</div>
+          <div class="feed-header-right">
+            <div class="icon-btn">🔍</div>
+            <div class="icon-btn" style="position:relative;">🔔<div class="notif-dot"></div></div>
+          </div>
+        </div>
+
+        <!-- Stories -->
+        <div class="story-row">
+          <div class="story-item">
+            <div class="story-ring unseen"><div class="story-avatar">🦅</div></div>
+            <div class="story-name">arjun_w</div>
+          </div>
+          <div class="story-item">
+            <div class="story-ring unseen"><div class="story-avatar">🌿</div></div>
+            <div class="story-name">priya.snaps</div>
+          </div>
+          <div class="story-item">
+            <div class="story-ring unseen"><div class="story-avatar">🦊</div></div>
+            <div class="story-name">raj_wild</div>
+          </div>
+          <div class="story-item">
+            <div class="story-ring seen"><div class="story-avatar">🐍</div></div>
+            <div class="story-name">sneha_r</div>
+          </div>
+          <div class="story-item">
+            <div class="story-ring seen"><div class="story-avatar">🦋</div></div>
+            <div class="story-name">dev.forest</div>
+          </div>
+          <div class="story-item">
+            <div class="story-ring seen"><div class="story-avatar">🦜</div></div>
+            <div class="story-name">meena_b</div>
+          </div>
+        </div>
+
+        <!-- Filter tabs -->
+        <div class="filter-tabs">
+          <div class="ftab active">🌍 Nearby</div>
+          <div class="ftab">👥 Following</div>
+          <div class="ftab">🔥 Trending</div>
+          <div class="ftab">⭐ Top Rated</div>
+          <div class="ftab">🏆 This Week</div>
+        </div>
+
+        <!-- Best of Day -->
+        <div class="best-banner">
+          <div class="best-banner-title">🌟 Best Snaps Today</div>
+          <div class="best-cards">
+            <div class="best-mini">
+              <div class="best-mini-img">🦁</div>
+              <div class="best-mini-info">
+                <div class="best-mini-name">Asiatic Lion</div>
+                <div class="best-mini-score">24,300 pts</div>
+              </div>
+            </div>
+            <div class="best-mini">
+              <div class="best-mini-img">🦅</div>
+              <div class="best-mini-info">
+                <div class="best-mini-name">Steppe Eagle</div>
+                <div class="best-mini-score">8,700 pts</div>
+              </div>
+            </div>
+            <div class="best-mini">
+              <div class="best-mini-img">🐆</div>
+              <div class="best-mini-info">
+                <div class="best-mini-name">Clouded Leopard</div>
+                <div class="best-mini-score">18,900 pts</div>
+              </div>
+            </div>
+            <div class="best-mini">
+              <div class="best-mini-img">🦜</div>
+              <div class="best-mini-info">
+                <div class="best-mini-name">Alexandrine Parakeet</div>
+                <div class="best-mini-score">3,200 pts</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Post 1 — Epic -->
+        <div class="post-card" onclick="openComments()">
+          <div class="post-header">
+            <div class="post-avatar">🌿</div>
+            <div class="post-user-info">
+              <div class="post-username">priya.naturalist</div>
+              <div class="post-meta">Scout · 12,400 pts total · 2h ago</div>
+            </div>
+            <div class="post-more">···</div>
+          </div>
+          <div class="post-image">
+            <div class="post-image-bg"></div>
+            <div class="post-image-emoji">🦅</div>
+            <div class="rarity-badge rarity-epic">EPIC</div>
+            <div class="score-pill">+4,200 pts</div>
+            <div class="crown-badge">👑 <span>1st in Bangalore</span></div>
+          </div>
+          <div class="post-actions">
+            <div class="post-action-btn liked" onclick="event.stopPropagation()">❤️ 247</div>
+            <div class="post-action-btn fire" onclick="event.stopPropagation()">🔥 89</div>
+            <div class="post-action-btn" onclick="openComments(); event.stopPropagation()">💬 34</div>
+            <div class="post-action-btn" style="margin-left:auto" onclick="event.stopPropagation()">↗️ Share</div>
+          </div>
+          <div class="post-footer">
+            <div class="post-species">Indian Spotted Eagle</div>
+            <div class="post-location">📍 Cubbon Park, Bangalore · Golden Hour</div>
+            <div class="post-caption">Never expected to spot this beauty in the middle of the city! <strong>🔥 First sighting</strong> in Bangalore. Photo quality 9.2/10 according to WildSnap AI.</div>
+            <div class="comment-preview">
+              <p><strong>arjun_wild:</strong> This is absolutely insane!! 🔥🔥</p>
+              <p><strong>raj_snaps:</strong> First in Bangalore wow! Legend 👑</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Post 2 — Legendary -->
+        <div class="post-card" onclick="openComments()">
+          <div class="post-header">
+            <div class="post-avatar" style="font-size:24px">🦁</div>
+            <div class="post-user-info">
+              <div class="post-username">rahul.apex <span style="color:var(--lime);font-size:10px">⚡ Ranger</span></div>
+              <div class="post-meta">Ranger · 89,000 pts total · 5h ago</div>
+            </div>
+            <div class="post-more">···</div>
+          </div>
+          <div class="post-image">
+            <div class="post-image-bg" style="background:linear-gradient(135deg,#2a1a00,#1a0a00)"></div>
+            <div class="post-image-emoji">🦁</div>
+            <div class="rarity-badge rarity-legendary">LEGENDARY</div>
+            <div class="score-pill" style="color:var(--rare-legendary)">+24,300 pts</div>
+          </div>
+          <div class="post-actions">
+            <div class="post-action-btn fire">🔥 1,240</div>
+            <div class="post-action-btn">❤️ 891</div>
+            <div class="post-action-btn" onclick="openComments(); event.stopPropagation()">💬 203</div>
+            <div class="post-action-btn" style="margin-left:auto">↗️ Share</div>
+          </div>
+          <div class="post-footer">
+            <div class="post-species">Asiatic Lion ✦</div>
+            <div class="post-location">📍 Gir National Park, Gujarat · Dawn</div>
+            <div class="post-caption">Day 23 of my <strong>Gir expedition</strong>. This male walked right past my hide at 6am. 365-day streak going strong. This is why we play. 🦁</div>
+          </div>
+        </div>
+
+        <!-- Post 3 — Common but great photo -->
+        <div class="post-card">
+          <div class="post-header">
+            <div class="post-avatar">🌸</div>
+            <div class="post-user-info">
+              <div class="post-username">meena_birds</div>
+              <div class="post-meta">Tracker · 3,200 pts total · 8h ago</div>
+            </div>
+            <div class="post-more">···</div>
+          </div>
+          <div class="post-image">
+            <div class="post-image-bg" style="background:linear-gradient(135deg,#0a2030,#050a20)"></div>
+            <div class="post-image-emoji">🦚</div>
+            <div class="rarity-badge rarity-rare">RARE</div>
+            <div class="score-pill">+1,800 pts</div>
+          </div>
+          <div class="post-actions">
+            <div class="post-action-btn">❤️ 124</div>
+            <div class="post-action-btn">🔥 31</div>
+            <div class="post-action-btn" onclick="openComments(); event.stopPropagation()">💬 18</div>
+            <div class="post-action-btn" style="margin-left:auto">↗️ Share</div>
+          </div>
+          <div class="post-footer">
+            <div class="post-species">Indian Peacock</div>
+            <div class="post-location">📍 NICE Road, Bangalore · Golden Hour</div>
+            <div class="post-caption">Golden hour magic ✨ Photo Quality bonus: +340 pts from the AI! Learning that lighting really matters in this game.</div>
+          </div>
+        </div>
+
+        <div style="height:20px"></div>
+      </div>
+
+      <!-- ══ MAP SCREEN ══ -->
+      <div class="screen" id="screen-map">
+        <div class="map-screen">
+          <!-- Map -->
+          <div class="map-placeholder">
+            <div class="map-grid"></div>
+
+            <!-- Sighting pins -->
+            <div class="map-pin" style="top:20%;left:30%" title="Fox">🦊
+              <div class="map-pin-ring" style="border-color:var(--rare-uncommon)"></div>
+            </div>
+            <div class="map-pin" style="top:45%;left:60%" title="Eagle">🦅
+              <div class="map-pin-ring" style="border-color:var(--purple)"></div>
+            </div>
+            <div class="map-pin" style="top:65%;left:25%" title="Kingfisher">🐦
+              <div class="map-pin-ring" style="border-color:var(--blue)"></div>
+            </div>
+            <div class="map-pin" style="top:30%;left:70%" title="Deer">🦌
+              <div class="map-pin-ring" style="border-color:var(--rare-rare)"></div>
+            </div>
+            <div class="map-pin" style="top:55%;left:80%" title="Owl">🦉
+              <div class="map-pin-ring" style="border-color:var(--rare-epic)"></div>
+            </div>
+
+            <!-- Your location -->
+            <div class="map-you-dot">📍</div>
+
+            <!-- Top overlay -->
+            <div class="camera-top-bar">
+              <div class="cam-badge" style="background:rgba(0,0,0,0.7);color:var(--text)">📍 Bangalore</div>
+              <div class="cam-badge" style="background:rgba(0,0,0,0.7);color:var(--lime)">🔥 5 sightings nearby</div>
+            </div>
+          </div>
+
+          <!-- Alert -->
+          <div style="padding:12px 16px 0">
+          <div class="alert-banner">
+            <div class="alert-icon">🚨</div>
+            <div class="alert-text"><span>Spotted 2.3km away:</span> Indian Spotted Eagle seen 40min ago near Lalbagh Botanical Garden</div>
+          </div>
+          </div>
+
+          <!-- Nearby sightings -->
+          <div class="nearby-section">
+            <div class="nearby-title">Nearby Sightings <span>View all →</span></div>
+
+            <div class="sighting-row">
+              <div class="sighting-emoji">🦅</div>
+              <div class="sighting-info">
+                <div class="sighting-name">Indian Spotted Eagle</div>
+                <div class="sighting-meta">EPIC · Last seen 40 min ago · 1 sighting today</div>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+                <div class="sighting-dist">2.3 km</div>
+                <div class="sighting-rarity" style="background:var(--purple)"></div>
+              </div>
+            </div>
+
+            <div class="sighting-row">
+              <div class="sighting-emoji">🦉</div>
+              <div class="sighting-info">
+                <div class="sighting-name">Mottled Wood Owl</div>
+                <div class="sighting-meta">RARE · Last seen 2h ago · Lalbagh</div>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+                <div class="sighting-dist">0.8 km</div>
+                <div class="sighting-rarity" style="background:var(--blue)"></div>
+              </div>
+            </div>
+
+            <div class="sighting-row">
+              <div class="sighting-emoji">🦊</div>
+              <div class="sighting-info">
+                <div class="sighting-name">Indian Fox</div>
+                <div class="sighting-meta">UNCOMMON · Last seen 6h ago</div>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+                <div class="sighting-dist">1.1 km</div>
+                <div class="sighting-rarity" style="background:var(--rare-uncommon)"></div>
+              </div>
+            </div>
+
+            <div class="sighting-row">
+              <div class="sighting-emoji">🐦</div>
+              <div class="sighting-info">
+                <div class="sighting-name">Common Kingfisher</div>
+                <div class="sighting-meta">UNCOMMON · Kaikondrahalli Lake</div>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+                <div class="sighting-dist">3.4 km</div>
+                <div class="sighting-rarity" style="background:var(--rare-uncommon)"></div>
+              </div>
+            </div>
+
+            <div class="sighting-row">
+              <div class="sighting-emoji">🦌</div>
+              <div class="sighting-info">
+                <div class="sighting-name">Spotted Deer (Chital)</div>
+                <div class="sighting-meta">RARE · Bannerghatta Road, 4h ago</div>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+                <div class="sighting-dist">4.1 km</div>
+                <div class="sighting-rarity" style="background:var(--blue)"></div>
+              </div>
+            </div>
+          </div>
+          <div style="height:20px"></div>
+        </div>
+      </div>
+
+      <!-- ══ SNAP SCREEN ══ -->
+      <div class="screen" id="screen-snap">
+        <div class="snap-screen" style="height:100%">
+          <div class="camera-view">
+            <div class="camera-grid-lines"></div>
+            <div class="camera-top-bar">
+              <div class="cam-badge rec">● LIVE AI</div>
+              <div class="cam-badge streak">🔥 Day 14</div>
+            </div>
+            <div class="camera-subject">🦚</div>
+            <div class="camera-focus-ring">
+              <div class="focus-ring">
+                <div class="focus-corner fc-tl"></div>
+                <div class="focus-corner fc-tr"></div>
+                <div class="focus-corner fc-bl"></div>
+                <div class="focus-corner fc-br"></div>
+              </div>
+            </div>
+            <div class="camera-hint">Indian Peacock detected · RARE</div>
+          </div>
+          <div class="snap-controls">
+            <div class="snap-controls-row">
+              <div class="snap-side-btn">🖼️</div>
+              <div class="snap-main-btn" onclick="triggerSnap()">
+                <div class="snap-main-inner"></div>
+              </div>
+              <div class="snap-side-btn">🔄</div>
+            </div>
+            <div class="snap-tips">
+              <div class="snap-tip active">✓ Wild setting</div>
+              <div class="snap-tip active">✓ Good lighting</div>
+              <div class="snap-tip">⚠ Move closer</div>
+              <div class="snap-tip">💡 Golden hour +30%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Score Reveal Overlay -->
+        <div class="score-reveal" id="score-reveal">
+          <div class="first-city-toast">
+            👑 First sighting in <strong>Bangalore</strong>! +500 bonus pts
+          </div>
+          <div class="reveal-card" style="border-color:var(--rare-epic);">
+            <div class="reveal-rarity" style="color:var(--purple)">✦ EPIC SNAP ✦</div>
+            <div class="reveal-animal">🦅</div>
+            <div class="reveal-name">Indian Spotted Eagle</div>
+            <div class="reveal-sci">Clanga hastata · Vulnerable</div>
+            <div class="reveal-score" style="color:var(--purple)" id="score-counter">4,750</div>
+            <div class="reveal-score-label">points earned</div>
+            <div class="reveal-breakdown">
+              <div class="reveal-row">Base Rarity (EPIC)<span>+3,000</span></div>
+              <div class="reveal-row">Photo Quality 8.4/10<span>+700</span></div>
+              <div class="reveal-row">City First Sighting!<span>+500</span></div>
+              <div class="reveal-row">Golden Hour Bonus<span>+300</span></div>
+              <div class="reveal-row">14-Day Streak ×1.4<span>×1.4</span></div>
+            </div>
+            <div class="reveal-btns">
+              <button class="reveal-btn share" onclick="closeReveal()">↗️ Share Card</button>
+              <button class="reveal-btn close" onclick="closeReveal()">✓ Done</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ LEADERBOARD SCREEN ══ -->
+      <div class="screen" id="screen-leaderboard">
+        <div class="lb-screen">
+          <div class="lb-header">
+            <div class="lb-title">Leaderboard</div>
+            <div class="icon-btn">📅</div>
+          </div>
+
+          <div class="lb-tabs">
+            <div class="lb-tab active">All Time</div>
+            <div class="lb-tab">This Week</div>
+            <div class="lb-tab">Today</div>
+          </div>
+
+          <div class="lb-scope">
+            <div class="scope-btn active">🏙️ My City</div>
+            <div class="scope-btn">🗺️ Region</div>
+            <div class="scope-btn">🇮🇳 India</div>
+            <div class="scope-btn">🌍 Global</div>
+            <div class="scope-btn">👥 Friends</div>
+          </div>
+
+          <!-- Podium -->
+          <div class="podium">
+            <!-- 2nd -->
+            <div class="podium-item p2">
+              <div class="podium-avatar">🌿</div>
+              <div class="podium-name">priya.n</div>
+              <div class="podium-pts">48,200</div>
+              <div class="podium-base"><div class="podium-rank">2</div></div>
+            </div>
+            <!-- 1st -->
+            <div class="podium-item p1">
+              <div class="podium-avatar" style="border-color:var(--amber)">🦁
+                <div class="podium-crown">👑</div>
+              </div>
+              <div class="podium-name">rahul.apex</div>
+              <div class="podium-pts">89,300</div>
+              <div class="podium-base"><div class="podium-rank">1</div></div>
+            </div>
+            <!-- 3rd -->
+            <div class="podium-item p3">
+              <div class="podium-avatar">🦊</div>
+              <div class="podium-name">raj_wild</div>
+              <div class="podium-pts">31,700</div>
+              <div class="podium-base"><div class="podium-rank">3</div></div>
+            </div>
+          </div>
+
+          <div class="lb-list">
+            <div class="lb-row">
+              <div class="lb-rank">4</div>
+              <div class="lb-avatar">🐍</div>
+              <div class="lb-info">
+                <div class="lb-name">sneha_reptiles</div>
+                <div class="lb-sub">Scout · 28-day streak 🔥</div>
+              </div>
+              <div class="lb-score">28,900</div>
+            </div>
+            <div class="lb-row">
+              <div class="lb-rank">5</div>
+              <div class="lb-avatar">🦋</div>
+              <div class="lb-info">
+                <div class="lb-name">dev.forest</div>
+                <div class="lb-sub">Scout · 14-day streak 🔥</div>
+              </div>
+              <div class="lb-score">22,100</div>
+            </div>
+            <div class="lb-row you">
+              <div class="lb-rank" style="color:var(--lime)">6</div>
+              <div class="lb-avatar">👤</div>
+              <div class="lb-info">
+                <div class="lb-name" style="color:var(--lime)">You (arjun_w)</div>
+                <div class="lb-sub">Tracker · 14-day streak 🔥</div>
+              </div>
+              <div class="lb-score">17,340</div>
+              <div class="lb-badge">⬆️</div>
+            </div>
+            <div class="lb-row">
+              <div class="lb-rank">7</div>
+              <div class="lb-avatar">🦜</div>
+              <div class="lb-info">
+                <div class="lb-name">meena_birds</div>
+                <div class="lb-sub">Tracker</div>
+              </div>
+              <div class="lb-score">14,800</div>
+            </div>
+            <div class="lb-row">
+              <div class="lb-rank">8</div>
+              <div class="lb-avatar">🌸</div>
+              <div class="lb-info">
+                <div class="lb-name">ananya.wild</div>
+                <div class="lb-sub">Wanderer</div>
+              </div>
+              <div class="lb-score">9,200</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ CHALLENGES SCREEN ══ -->
+      <div class="screen" id="screen-challenges">
+        <div class="challenge-screen">
+          <div class="challenge-header">
+            <div class="challenge-header-title" style="font-family:'Bebas Neue';font-size:28px;letter-spacing:0.05em;color:var(--text)">Challenges</div>
+            <div class="challenge-header-sub" style="font-size:12px;color:var(--muted)">Resets Sunday · 3 days left this week</div>
+          </div>
+
+          <!-- Weekly challenge -->
+          <div class="weekly-card">
+            <div class="weekly-label">⏱ WEEKLY CHALLENGE · 3 DAYS LEFT</div>
+            <div class="weekly-title">Raptor Week 🦅</div>
+            <div class="weekly-desc">Photograph 3 different raptor species this week. Eagles, hawks, owls, falcons and kites all count.</div>
+            <div class="weekly-progress-wrap">
+              <div class="weekly-progress-bar" style="width:67%"></div>
+            </div>
+            <div class="weekly-progress-label"><span>2 of 3 raptors found</span><span style="color:var(--lime)">67%</span></div>
+            <div class="weekly-reward">
+              <div class="reward-pill">🏆 +3,000 XP</div>
+              <div class="reward-pill">🃏 Raptor Card Frame</div>
+              <div class="reward-pill">👑 Badge</div>
+            </div>
+          </div>
+
+          <!-- Daily challenges -->
+          <div class="section-title" style="padding:0 4px 8px;font-family:'Bebas Neue';font-size:18px;color:var(--text)">Daily Missions</div>
+          <div class="challenge-list">
+            <div class="challenge-item">
+              <div class="challenge-icon">🌅</div>
+              <div class="challenge-info">
+                <div class="challenge-name">Golden Hour Hunter</div>
+                <div class="challenge-desc">Take 2 snaps during golden hour (30 min after sunrise or before sunset)</div>
+                <div class="challenge-mini-prog"><div class="challenge-mini-bar" style="width:50%"></div></div>
+              </div>
+              <div class="challenge-pts">+500 pts<br><span style="font-size:10px;color:var(--muted)">1/2 done</span></div>
+            </div>
+            <div class="challenge-item" style="opacity:0.5">
+              <div class="challenge-icon" style="background:rgba(168,232,48,0.15);border:1px solid rgba(168,232,48,0.3)">✅</div>
+              <div class="challenge-info">
+                <div class="challenge-name" style="text-decoration:line-through">First Snap of the Day</div>
+                <div class="challenge-desc">Complete! Snapped at 7:23am</div>
+                <div class="challenge-mini-prog"><div class="challenge-mini-bar" style="width:100%"></div></div>
+              </div>
+              <div class="challenge-pts" style="color:var(--lime)">✓ Done</div>
+            </div>
+            <div class="challenge-item">
+              <div class="challenge-icon">🌿</div>
+              <div class="challenge-info">
+                <div class="challenge-name">New Species</div>
+                <div class="challenge-desc">Add a species you've never photographed before to your field guide</div>
+                <div class="challenge-mini-prog"><div class="challenge-mini-bar" style="width:0%"></div></div>
+              </div>
+              <div class="challenge-pts">+800 pts</div>
+            </div>
+            <div class="challenge-item">
+              <div class="challenge-icon">🦋</div>
+              <div class="challenge-info">
+                <div class="challenge-name">Insect Week Bonus</div>
+                <div class="challenge-desc">Photograph any insect species — bonus points this week for our Insect Survey event</div>
+                <div class="challenge-mini-prog"><div class="challenge-mini-bar" style="width:0%"></div></div>
+              </div>
+              <div class="challenge-pts">+1,200 pts</div>
+            </div>
+          </div>
+
+          <!-- Active event -->
+          <div style="margin-top:20px;background:linear-gradient(135deg,rgba(72,184,240,0.12),rgba(72,232,200,0.08));border:1px solid rgba(72,184,240,0.3);border-radius:20px;padding:20px;position:relative;overflow:hidden">
+            <div style="position:absolute;right:-10px;bottom:-10px;font-size:80px;opacity:0.1">🦋</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--teal);letter-spacing:0.2em;margin-bottom:6px">🌍 LIVE EVENT</div>
+            <div style="font-size:17px;font-weight:800;color:var(--text);margin-bottom:8px">City Nature Challenge 2025</div>
+            <div style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:12px">Compete as Team Bangalore against 500+ cities worldwide. Every snap this weekend contributes to the team score.</div>
+            <div style="display:flex;justify-content:space-between;font-size:12px">
+              <div style="color:var(--teal)">Team Bangalore: <strong style="font-size:14px">2,847 snaps</strong></div>
+              <div style="color:var(--amber)">#12 globally</div>
+            </div>
+          </div>
+
+          <div style="height:20px"></div>
+        </div>
+      </div>
+
+      <!-- ══ PROFILE SCREEN ══ -->
+      <div class="screen" id="screen-profile">
+        <div class="profile-bg">
+          <div class="profile-bg-emoji">🦋</div>
+          <div class="profile-avatar">👤
+            <div class="profile-crown">👑</div>
+          </div>
+        </div>
+
+        <div class="profile-info">
+          <div class="profile-name">Arjun Sharma</div>
+          <div class="profile-handle">@arjun_wild</div>
+          <div class="profile-rank">⚡ Tracker — Rank 2</div>
+
+          <div class="profile-stats">
+            <div class="stat-box">
+              <div class="stat-val">47</div>
+              <div class="stat-label">Species</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val">17K</div>
+              <div class="stat-label">Points</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val">14</div>
+              <div class="stat-label">Day Streak</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val">#6</div>
+              <div class="stat-label">City Rank</div>
+            </div>
+          </div>
+
+          <div class="streak-banner">
+            <div class="streak-left">
+              <div class="streak-val">14</div>
+              <div class="streak-label">Day Streak · Keep it alive! 🌿</div>
+            </div>
+            <div class="streak-fire">🔥</div>
+          </div>
+
+          <div class="section-title">My Collection</div>
+          <div class="collection-grid">
+            <div class="coll-item">
+              <div class="coll-emoji">🦅</div>
+              <div class="coll-name">Indian Spotted Eagle</div>
+              <div class="coll-score">4,750 pts</div>
+              <div class="coll-rarity-dot" style="background:var(--purple)"></div>
+            </div>
+            <div class="coll-item">
+              <div class="coll-emoji">🦚</div>
+              <div class="coll-name">Indian Peacock</div>
+              <div class="coll-score">1,800 pts</div>
+              <div class="coll-rarity-dot" style="background:var(--blue)"></div>
+            </div>
+            <div class="coll-item">
+              <div class="coll-emoji">🦉</div>
+              <div class="coll-name">Mottled Wood Owl</div>
+              <div class="coll-score">1,200 pts</div>
+              <div class="coll-rarity-dot" style="background:var(--blue)"></div>
+            </div>
+            <div class="coll-item">
+              <div class="coll-emoji">🦋</div>
+              <div class="coll-name">Common Mormon</div>
+              <div class="coll-score">320 pts</div>
+              <div class="coll-rarity-dot" style="background:var(--rare-uncommon)"></div>
+            </div>
+            <div class="coll-item">
+              <div class="coll-emoji">🐦</div>
+              <div class="coll-name">Kingfisher</div>
+              <div class="coll-score">480 pts</div>
+              <div class="coll-rarity-dot" style="background:var(--rare-uncommon)"></div>
+            </div>
+            <div class="coll-item" style="border:1px dashed rgba(255,255,255,0.1);opacity:0.3">
+              <div style="font-size:24px;color:var(--muted)">+</div>
+              <div class="coll-name" style="color:var(--muted)">Keep snapping</div>
+            </div>
+          </div>
+
+          <div class="section-title">City Crowns 👑</div>
+          <div class="crown-list">
+            <div class="crown-item">
+              <div class="crown-emoji">🦅</div>
+              <div class="crown-info">
+                <div class="crown-species">Indian Spotted Eagle</div>
+                <div class="crown-location">👑 1st in Bangalore forever</div>
+              </div>
+            </div>
+            <div class="crown-item">
+              <div class="crown-emoji">🦉</div>
+              <div class="crown-info">
+                <div class="crown-species">Mottled Wood Owl</div>
+                <div class="crown-location">👑 1st in Koramangala</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="height:20px"></div>
+      </div>
+
+    </div><!-- end screen-wrap -->
+
+    <!-- Comment Modal -->
+    <div class="comment-modal" id="comment-modal">
+      <div class="comment-sheet">
+        <div class="comment-sheet-handle"></div>
+        <div class="comment-sheet-title">Comments (34)</div>
+        <div class="comment-list">
+          <div class="comment-item">
+            <div class="comment-ava">🦁</div>
+            <div class="comment-bubble">
+              <div class="comment-user">rahul.apex</div>
+              <div class="comment-text">This is absolutely incredible! First Spotted Eagle sighting in Bangalore 🔥🔥 You're a legend now</div>
+            </div>
+          </div>
+          <div class="comment-item">
+            <div class="comment-ava">🌿</div>
+            <div class="comment-bubble">
+              <div class="comment-user">priya.naturalist</div>
+              <div class="comment-text">4,750 pts from one snap 🤯 Golden hour really does make a difference huh</div>
+            </div>
+          </div>
+          <div class="comment-item">
+            <div class="comment-ava">🐍</div>
+            <div class="comment-bubble">
+              <div class="comment-user">sneha_reptiles</div>
+              <div class="comment-text">The focus on those wings is 10/10. What lens were you using? 📸</div>
+            </div>
+          </div>
+          <div class="comment-item">
+            <div class="comment-ava">🦋</div>
+            <div class="comment-bubble">
+              <div class="comment-user">dev.forest</div>
+              <div class="comment-text">Cubbon Park!! I had no idea raptors come there. Going this weekend for sure 👀</div>
+            </div>
+          </div>
+        </div>
+        <div class="comment-input-row">
+          <input class="comment-input" placeholder="Add a comment..." />
+          <div class="comment-send" onclick="closeComments()">↑</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+      <div class="nav-item active" id="nav-feed" onclick="switchScreen('feed')">
+        <div class="nav-icon">🏠</div>
+        <div class="nav-label">Feed</div>
+      </div>
+      <div class="nav-item" id="nav-map" onclick="switchScreen('map')">
+        <div class="nav-icon">🗺️</div>
+        <div class="nav-label">Map</div>
+      </div>
+      <div class="nav-snap" onclick="switchScreen('snap')">
+        <div class="snap-btn">📸</div>
+        <div class="snap-btn-label">SNAP</div>
+      </div>
+      <div class="nav-item" id="nav-leaderboard" onclick="switchScreen('leaderboard')">
+        <div class="nav-icon">🏆</div>
+        <div class="nav-label">Ranks</div>
+      </div>
+      <div class="nav-item" id="nav-challenges" onclick="switchScreen('challenges')">
+        <div class="nav-icon">⚡</div>
+        <div class="nav-label">Quests</div>
+      </div>
+    </div>
+
+  </div><!-- device-inner -->
+</div><!-- device -->
+<div style="font-size:11px;color:rgba(255,255,255,0.2);font-family:monospace;text-align:center;padding-bottom:8px;">
+  Tap a post's 💬 to see comments · Tap 📸 to see snap + reveal
+</div>
+</div>
+
+<!-- SIDE PANEL RIGHT: Screen Directory -->
+<div class="outer-panel" style="align-self:flex-start; margin-top:20px;">
+  <h3>📋 V1 Screen Map</h3>
+  <p>Every screen in the app and what it does:</p>
+
+  <ul>
+    <li><strong style="color:rgba(255,255,255,0.7)">🏠 Feed</strong> — Social posts from nearby & following. Stories, Best of Today, filter tabs, comments, likes, fire reactions</li>
+    <li><strong style="color:rgba(255,255,255,0.7)">🗺️ Map</strong> — GPS heatmap of nearby sightings. Rare alerts. Live pin pulsing for active sightings within 5km</li>
+    <li><strong style="color:rgba(255,255,255,0.7)">📸 Snap</strong> — Camera with live AI detection, focus assist, quality tips. Score reveal after capture</li>
+    <li><strong style="color:rgba(255,255,255,0.7)">🏆 Ranks</strong> — City / Region / India / Global / Friends leaderboards. Weekly + all-time. Podium for top 3</li>
+    <li><strong style="color:rgba(255,255,255,0.7)">⚡ Quests</strong> — Weekly mega challenge + daily missions + live events (City Nature Challenge etc.)</li>
+    <li><strong style="color:rgba(255,255,255,0.7)">👤 Profile</strong> — Stats, streaks, collection grid, City Crowns, rank badge</li>
+  </ul>
+
+  <div class="panel-divider"></div>
+  <h3 style="font-size:16px">🆕 Social Features Added</h3>
+  <ul>
+    <li>Stories (rare snaps as 24h stories)</li>
+    <li>❤️ Like + 🔥 Fire + 💬 Comment on posts</li>
+    <li>Best Snaps of Today carousel</li>
+    <li>Snap of the Week (pinned top)</li>
+    <li>Nearby / Following / Trending feed filters</li>
+    <li>City Crown visible on post cards</li>
+    <li>Comments pull in fellow hunters' tips</li>
+  </ul>
+
+  <div class="panel-divider"></div>
+  <h3 style="font-size:16px">🚀 V1 Tech Stack</h3>
+  <ul>
+    <li>React Native + Expo (iOS + Android)</li>
+    <li>Firebase Firestore (feed, comments)</li>
+    <li>iNaturalist Open API (species ID)</li>
+    <li>Mapbox (sighting map)</li>
+    <li>IUCN Red List API (rarity data)</li>
+    <li>Cloudinary (image hosting)</li>
+    <li>OneSignal (push notifications)</li>
+  </ul>
+</div>
+
+<script>
+function switchScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  if (document.getElementById('nav-' + name)) {
+    document.getElementById('nav-' + name).classList.add('active');
+  }
+  // scroll to top
+  document.querySelector('.screen-wrap').scrollTop = 0;
+
+  // Special: if switching to profile, navigate there
+  if (name === 'profile') {
+    // profile is accessible from elsewhere
+  }
+}
+
+function triggerSnap() {
+  document.getElementById('score-reveal').classList.add('show');
+}
+function closeReveal() {
+  document.getElementById('score-reveal').classList.remove('show');
+}
+
+function openComments() {
+  document.getElementById('comment-modal').classList.add('show');
+}
+function closeComments() {
+  document.getElementById('comment-modal').classList.remove('show');
+}
+
+// Close modal on backdrop click
+document.getElementById('comment-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeComments();
+});
+
+// Profile accessible from avatar click — add to bottom nav
+document.querySelector('.bottom-nav').innerHTML += `
+  <div class="nav-item" id="nav-profile" onclick="switchScreen('profile')" style="display:none"></div>
+`;
+
+// Make profile accessible - override any nav item
+document.querySelector('.bottom-nav').addEventListener('click', e => {
+  if (e.target.closest('.nav-item') && e.target.closest('.nav-item').id !== 'nav-feed' &&
+      e.target.closest('.nav-item').id !== 'nav-map' &&
+      e.target.closest('.nav-item').id !== 'nav-leaderboard' &&
+      e.target.closest('.nav-item').id !== 'nav-challenges') return;
+});
+
+// Feed filter tabs
+document.querySelectorAll('.ftab').forEach(t => {
+  t.addEventListener('click', function() {
+    document.querySelectorAll('.ftab').forEach(x => x.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+// LB tabs
+document.querySelectorAll('.lb-tab').forEach(t => {
+  t.addEventListener('click', function() {
+    document.querySelectorAll('.lb-tab').forEach(x => x.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+// Scope btns
+document.querySelectorAll('.scope-btn').forEach(t => {
+  t.addEventListener('click', function() {
+    document.querySelectorAll('.scope-btn').forEach(x => x.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+// Like button toggle
+document.querySelectorAll('.post-action-btn').forEach(btn => {
+  if (btn.textContent.includes('❤️')) {
+    btn.addEventListener('click', function() {
+      this.classList.toggle('liked');
+    });
+  }
+});
+
+// Profile from tapping avatar in post
+document.querySelectorAll('.post-avatar, .post-username').forEach(el => {
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    switchScreen('profile');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  });
+});
+</script>
+</body>
+</html>
