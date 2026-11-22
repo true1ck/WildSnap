@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Flip It! — viral concept prototype</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:radial-gradient(1200px 800px at 50% -10%,#161b2c,#0b0e14);display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#e8ecf4;overflow:hidden}
+  .phone{position:relative;width:min(430px,100vw);height:min(780px,100vh);background:#0d1119;border-radius:28px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px #232a3d;display:flex;flex-direction:column}
+  .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#111624;border-bottom:1px solid #232a3d;z-index:5}
+  .bar a{color:#ffd23f;text-decoration:none;font-size:18px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#1a2138}
+  .bar b{font-size:15px;letter-spacing:.14em}
+  .bar .seed{margin-left:auto;font-size:10px;color:#8b93a8;letter-spacing:.06em}
+  .bar button{background:#1a2138;border:none;color:#e8ecf4;width:30px;height:30px;border-radius:8px;font-size:14px;cursor:pointer}
+  .bar button:hover{background:#242e4d}
+  .cwrap{position:relative;flex:1}
+  canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+  .fab{position:absolute;right:14px;bottom:16px;width:52px;height:52px;border-radius:50%;border:none;background:linear-gradient(135deg,#ffd23f,#ff9f1c);color:#201400;font-size:22px;cursor:pointer;box-shadow:0 8px 20px rgba(255,159,28,.35);z-index:6}
+  .overlay{position:absolute;inset:0;background:rgba(8,10,17,.86);backdrop-filter:blur(6px);z-index:8;display:flex;align-items:center;justify-content:center;padding:26px}
+  .hidden{display:none!important}
+  .panel{background:#131a2c;border:1px solid #2a3452;border-radius:18px;padding:22px;max-width:340px;width:100%;max-height:100%;overflow:auto}
+  .panel h2{font-size:16px;margin-bottom:12px;color:#ffd23f;letter-spacing:.08em}
+  .panel p,.panel li{font-size:13px;line-height:1.55;color:#b8c0d4}
+  .panel ul{padding-left:18px;margin:8px 0}
+  .panel .close{margin-top:16px;width:100%;padding:11px;border:none;border-radius:10px;background:#ffd23f;color:#201400;font-weight:700;font-size:14px;cursor:pointer}
+  .grid{display:flex;flex-wrap:wrap;gap:5px;font-size:21px;margin:12px 0}
+  .statrow{display:flex;justify-content:space-between;font-size:13px;color:#b8c0d4;padding:7px 0;border-bottom:1px dashed #2a3452}
+  .statrow b{color:#fff}
+  .copy{margin-top:14px;width:100%;padding:11px;border:1px solid #3a4569;border-radius:10px;background:transparent;color:#ffd23f;font-weight:700;cursor:pointer}
+  .toast{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);background:#1a2138;border:1px solid #3a4569;color:#fff;padding:8px 16px;border-radius:20px;font-size:12px;z-index:9;opacity:0;transition:opacity .25s;pointer-events:none}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="bar">
+    <a href="index.html">←</a><b>FLIP IT!</b>
+    <span class="seed" id="seedLabel"></span>
+    <button id="sndBtn" title="sound">🔊</button>
+    <button id="helpBtn" title="how it goes viral">?</button>
+  </div>
+  <div class="cwrap">
+    <canvas id="c"></canvas>
+    <button class="fab" id="shareBtn">📤</button>
+    <div class="toast" id="toast">Copied!</div>
+
+    <div class="overlay hidden" id="help">
+      <div class="panel">
+        <h2>WHY THIS GOES VIRAL</h2>
+        <ul>
+          <li><b>3-second rule:</b> drag back, release — anyone understands instantly on a silent autoplay video.</li>
+          <li><b>Rage + triumph clips:</b> 95° landings are screenshot bait. Fail = instant retry, no menu.</li>
+          <li><b>Musical juice:</b> every full rotation plays the next pentatonic note — runs literally compose melodies.</li>
+          <li><b>Daily seed:</b> same wind + pad layout for everyone, every day → comparable scores.</li>
+          <li><b>Wordle card:</b> emoji result grid pastes anywhere. Zero server.</li>
+        </ul>
+        <p style="margin-top:8px"><b>How to play:</b> drag from the bottle like a slingshot, release to flip. Land upright on the pad. Wind pushes mid-air.</p>
+        <button class="close" onclick="document.getElementById('help').classList.add('hidden')">LET'S FLIP</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="shareModal">
+      <div class="panel">
+        <h2>DAILY DROP <span id="shareSeed" style="color:#8b93a8;font-size:11px"></span></h2>
+        <div class="grid" id="shareGrid"></div>
+        <div class="statrow"><span>Best streak</span><b id="stBest">0</b></div>
+        <div class="statrow"><span>Perfect landings</span><b id="stPerfect">0</b></div>
+        <div class="statrow"><span>Total flips</span><b id="stTotal">0</b></div>
+        <button class="copy" id="copyBtn">COPY SHARE CARD</button>
+        <button class="copy" id="copyText" style="color:#8b93a8;border-color:#2a3452">COPY AS TEXT</button>
+        <button class="close" onclick="document.getElementById('shareModal').classList.add('hidden')">CLOSE</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ---------- setup ---------- */
+const W = 420, H = 720;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+let scale = 1, offX = 0, offY = 0;
+
+function resize() {
+  const r = cv.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = r.width * dpr; cv.height = r.height * dpr;
+  scale = Math.min(cv.width / W, cv.height / H);
+  offX = (cv.width - W * scale) / 2;
+  offY = (cv.height - H * scale) / 2;
+}
+window.addEventListener('resize', resize);
+
+/* ---------- audio ---------- */
+const PENTA = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+let ac = null, muted = false;
+function ensureAudio() {
+  if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A(); }
+  if (ac && ac.state === 'suspended') ac.resume();
+}
+function tone(freq, dur = 0.18, type = 'sine', vol = 0.22, slideTo = null, delay = 0) {
+  if (muted || !ac) return;
+  const t0 = ac.currentTime + delay;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(ac.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function noiseBurst(dur = 0.2, vol = 0.3, freq = 900) {
+  if (muted || !ac) return;
+  const n = ac.sampleRate * dur, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.8;
+  const g = ac.createGain(); g.gain.value = vol;
+  src.connect(f).connect(g).connect(ac.destination); src.start();
+}
+
+/* ---------- seeded rng ---------- */
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const todayStr = new Date().toISOString().slice(0, 10);
+const rng = mulberry32(hashStr('flipit-' + todayStr));
+const R = (a, b) => a + rng() * (b - a);
+document.getElementById('seedLabel').textContent = 'DAILY #' + todayStr.replace(/-/g, '');
+
+/* ---------- game state ---------- */
+const GRAV = 1500, PAD_W = 96, PAD_H = 18, BOTTLE_H = 74, BOTTLE_W = 26, TOL_OK = 34, TOL_PERFECT = 12;
+let pad = { x: W / 2, y: H - 130 };
+const bottle = { x: pad.x, y: pad.y - BOTTLE_H / 2, vx: 0, vy: 0, a: 0, va: 0, state: 'rest' };
+let combo = 0, best = 0, perfects = 0, totalFlips = 0, history = [];
+let rotAccum = 0, noteIdx = 0;
+let wind = R(-140, 140);
+let shake = 0, flash = 0, flashCol = '#fff';
+let landTimer = 0, squash = 0;
+let dragging = false, dragStart = null, dragCur = null;
+let particles = [];
+let floaters = [];
+
+function resetOnPad() {
+  bottle.x = pad.x; bottle.y = pad.y - BOTTLE_H / 2;
+  bottle.vx = bottle.vy = bottle.va = bottle.a = 0;
+  bottle.state = 'rest'; rotAccum = 0; noteIdx = 0;
+}
+function relocatePad() {
+  let nx, ny;
+  do { nx = R(70, W - 70); } while (Math.abs(nx - pad.x) < 110);
+  ny = Math.max(200, Math.min(H - 120, pad.y - R(-70, 170)));
+  pad.x = nx; pad.y = ny;
+  wind = R(-160, 160);
+}
+
+function spawnDust(x, y, col, n = 10, spd = 130) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = Math.random() * spd;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, life: 0.5 + Math.random() * 0.4, t: 0, col });
+  }
+}
+function floater(text, x, y, col) { floaters.push({ text, x, y, col, t: 0 }); }
+
+function recordResult(kind) {
+  totalFlips++;
+  history.push(kind); if (history.length > 12) history.shift();
+  if (kind !== 'crash') { combo++; best = Math.max(best, combo); if (kind === 'perfect') perfects++; }
+  else combo = 0;
+}
+
+/* ---------- input ---------- */
+function toGame(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: ((e.clientX - r.left) * (cv.width / r.width) - offX) / scale, y: ((e.clientY - r.top) * (cv.height / r.height) - offY) / scale };
+}
+cv.addEventListener('pointerdown', e => {
+  ensureAudio();
+  const p = toGame(e);
+  if (bottle.state === 'rest') { dragging = true; dragStart = p; dragCur = p; cv.setPointerCapture(e.pointerId); }
+});
+cv.addEventListener('pointermove', e => { if (dragging) dragCur = toGame(e); });
+cv.addEventListener('pointerup', e => {
+  if (!dragging) return;
+  dragging = false;
+  const dx = dragStart.x - dragCur.x, dy = dragStart.y - dragCur.y;
+  const pow = Math.min(Math.hypot(dx, dy), 190);
+  if (pow < 18) return;
+  const k = pow / 190;
+  bottle.vx = dx * 2.35;
+  bottle.vy = -Math.abs(dy) * 2.35 - 180 * k - 220;
+  bottle.va = (6 + k * 13) * (dx >= 0 ? 1 : -1);
+  bottle.state = 'fly';
+  noiseBurst(0.08, 0.12, 2400);
+  tone(180, 0.1, 'triangle', 0.12, 320);
+});
+
+/* ---------- update ---------- */
+let last = performance.now();
+function update(dt) {
+  shake = Math.max(0, shake - dt * 30);
+  flash = Math.max(0, flash - dt * 3);
+  if (squash > 0) squash -= dt;
+
+  if (bottle.state === 'fly') {
+    const prevBottom = bottle.y + BOTTLE_H / 2;
+    bottle.vy += GRAV * dt;
+    bottle.vx += wind * dt;
+    bottle.vx *= (1 - 0.12 * dt);
+    bottle.x += bottle.vx * dt; bottle.y += bottle.vy * dt;
+    bottle.a += bottle.va * dt;
+
+    rotAccum += Math.abs(bottle.va) * dt;
+    if (rotAccum >= Math.PI * 2) {
+      rotAccum -= Math.PI * 2;
+      tone(PENTA[Math.min(noteIdx, PENTA.length - 1)], 0.16, 'triangle', 0.2);
+      noteIdx++;
+      spawnDust(bottle.x, bottle.y, 'rgba(255,210,63,.7)', 3, 60);
+    }
+
+    // wall bounce
+    if (bottle.x < 20 && bottle.vx < 0) { bottle.x = 20; bottle.vx *= -0.5; }
+    if (bottle.x > W - 20 && bottle.vx > 0) { bottle.x = W - 20; bottle.vx *= -0.5; }
+
+    const bottom = bottle.y + BOTTLE_H / 2;
+    // landing on pad
+    if (bottle.vy > 0 && prevBottom <= pad.y && bottom >= pad.y &&
+        Math.abs(bottle.x - pad.x) < PAD_W / 2 + 8) {
+      const deg = Math.abs((((bottle.a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)));
+      if (deg > Math.PI) deg = Math.PI * 2 - deg;
+      const degD = deg * 180 / Math.PI;
+      if (degD < TOL_PERFECT) {
+        recordResult('perfect');
+        flash = 0.8; flashCol = '#ffe98a'; squash = 0.18;
+        tone(PENTA[6], 0.3, 'sine', 0.22); tone(PENTA[8], 0.3, 'sine', 0.18, null, 0.06); tone(PENTA[9], 0.42, 'sine', 0.16, null, 0.12);
+        spawnDust(pad.x, pad.y, '#ffd23f', 22, 200);
+        floater('PERFECT ×' + combo, pad.x, pad.y - 90, '#ffd23f');
+        land();
+      } else if (degD < TOL_OK) {
+        recordResult('ok'); squash = 0.14;
+        tone(PENTA[4], 0.22, 'triangle', 0.2); tone(392, 0.2, 'sine', 0.14, null, 0.07);
+        spawnDust(pad.x, pad.y, 'rgba(255,255,255,.6)', 12, 140);
+        floater('LANDED ×' + combo, pad.x, pad.y - 90, '#9fe870');
+        land();
+      } else {
+        // bounce off, will likely crash
+        bottle.vy *= -0.32; bottle.vx *= 0.4; bottle.va *= 0.5;
+        bottle.y = pad.y - BOTTLE_H / 2 - 1;
+        noiseBurst(0.09, 0.2, 500);
+      }
+    }
+    // crash floor
+    if (bottle.state === 'fly' && bottom >= H - 26) {
+      recordResult('crash');
+      shake = 10; flash = 0.5; flashCol = 'rgba(255,70,70,.35)';
+      tone(220, 0.35, 'sawtooth', 0.22, 70);
+      noiseBurst(0.25, 0.3, 300);
+      spawnDust(bottle.x, H - 30, '#ff5c5c', 18, 220);
+      floater(combo >= 3 ? 'STREAK LOST!' : 'CRASHED', bottle.x, H - 120, '#ff5c5c');
+      landTimer = 0.85;
+      bottle.state = 'dead';
+    }
+  }
+
+  if (bottle.state === 'dead' || bottle.state === 'landed') {
+    landTimer -= dt;
+    if (landTimer <= 0) { if (bottle.state === 'landed') relocatePad(); resetOnPad(); }
+  }
+
+  particles.forEach(p => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 500 * dt; });
+  particles = particles.filter(p => p.t < p.life);
+  floaters.forEach(f => f.t += dt);
+  floaters = floaters.filter(f => f.t < 1.1);
+}
+function land() { bottle.state = 'landed'; landTimer = 0.75; }
+
+/* ---------- draw ---------- */
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawBottle() {
+  ctx.save();
+  ctx.translate(bottle.x, bottle.y);
+  ctx.rotate(bottle.a);
+  const sq = squash > 0 ? 1 - squash * 0.9 : 1;
+  ctx.scale(1 + (1 - sq) * 0.5, sq);
+  ctx.shadowColor = 'rgba(255,210,63,.35)'; ctx.shadowBlur = 18;
+  // body
+  ctx.fillStyle = 'rgba(120,190,255,.28)';
+  roundRect(-BOTTLE_W / 2, -BOTTLE_H / 2 + 16, BOTTLE_W, BOTTLE_H - 16, 9); ctx.fill();
+  // water
+  ctx.fillStyle = 'rgba(90,170,255,.55)';
+  roundRect(-BOTTLE_W / 2 + 3, 2, BOTTLE_W - 6, BOTTLE_H / 2 - 6, 6); ctx.fill();
+  // neck
+  ctx.fillStyle = 'rgba(120,190,255,.28)';
+  roundRect(-6, -BOTTLE_H / 2, 12, 20, 4); ctx.fill();
+  // cap
+  ctx.fillStyle = '#ffd23f';
+  roundRect(-7, -BOTTLE_H / 2 - 7, 14, 9, 3); ctx.fill();
+  // outline
+  ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.6;
+  roundRect(-BOTTLE_W / 2, -BOTTLE_H / 2 + 16, BOTTLE_W, BOTTLE_H - 16, 9); ctx.stroke();
+  roundRect(-6, -BOTTLE_H / 2, 12, 20, 4); ctx.stroke();
+  ctx.restore();
+}
+function drawTrajectory() {
+  if (!dragging) return;
+  const dx = dragStart.x - dragCur.x, dy = dragStart.y - dragCur.y;
+  const pow = Math.min(Math.hypot(dx, dy), 190); if (pow < 18) return;
+  const k = pow / 190;
+  let vx = dx * 2.35, vy = -Math.abs(dy) * 2.35 - 180 * k - 220;
+  let x = bottle.x, y = bottle.y;
+  for (let i = 0; i < 30; i++) {
+    vy += GRAV * 0.03; vx += wind * 0.03; vx *= (1 - 0.0036); x += vx * 0.03; y += vy * 0.03;
+    if (y > pad.y) break;
+    ctx.globalAlpha = 0.55 * (1 - i / 30);
+    ctx.fillStyle = '#ffd23f';
+    ctx.beginPath(); ctx.arc(x, y, 3 - i * 0.05, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // slingshot band
+  ctx.strokeStyle = 'rgba(255,210,63,.5)'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]);
+  ctx.beginPath(); ctx.moveTo(bottle.x, bottle.y); ctx.lineTo(dragCur.x, dragCur.y); ctx.stroke();
+  ctx.setLineDash([]);
+}
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(scale, 0, 0, scale, offX + (Math.random() - .5) * shake, offY + (Math.random() - .5) * shake);
+
+  // bg
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#141a2e'); g.addColorStop(1, '#0b0e14');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  // wind indicator
+  ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(139,147,168,.9)';
+  const wl = Math.abs(wind) / 16;
+  ctx.fillText(`WIND ${wl.toFixed(0)}`, W / 2, 46);
+  const wx = W / 2 - Math.sign(wind) * 34;
+  ctx.strokeStyle = 'rgba(139,147,168,.9)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(W / 2 - Math.sign(wind) * 26, 41); ctx.lineTo(wx, 41);
+  ctx.lineTo(wx - Math.sign(wind) * 6, 37); ctx.moveTo(wx, 41); ctx.lineTo(wx - Math.sign(wind) * 6, 45);
+  ctx.stroke();
+
+  // combo
+  if (combo > 0) {
+    ctx.globalAlpha = 0.92;
+    ctx.font = '800 44px system-ui'; ctx.fillStyle = '#ffd23f';
+    ctx.shadowColor = 'rgba(255,210,63,.5)'; ctx.shadowBlur = 22;
+    ctx.fillText('×' + combo, W / 2, 118);
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    ctx.font = '600 11px system-ui'; ctx.fillStyle = '#8b93a8';
+    ctx.fillText('STREAK', W / 2, 136);
+  }
+
+  // floor
+  ctx.strokeStyle = '#232a3d'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, H - 26); ctx.lineTo(W, H - 26); ctx.stroke();
+  ctx.fillStyle = 'rgba(35,42,61,.4)'; ctx.fillRect(0, H - 26, W, 26);
+
+  // pad
+  ctx.shadowColor = 'rgba(78,205,196,.5)'; ctx.shadowBlur = 16;
+  ctx.fillStyle = '#1c2733';
+  roundRect(pad.x - PAD_W / 2, pad.y, PAD_W, PAD_H, 6); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#4ecdc4';
+  roundRect(pad.x - PAD_W / 2, pad.y, PAD_W, 4, 2); ctx.fill();
+  // landing ring
+  ctx.strokeStyle = 'rgba(78,205,196,.35)'; ctx.setLineDash([4, 5]); ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.ellipse(pad.x, pad.y, 30, 7, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+
+  drawTrajectory();
+  drawBottle();
+
+  // particles
+  particles.forEach(p => {
+    ctx.globalAlpha = 1 - p.t / p.life;
+    ctx.fillStyle = p.col;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // floaters
+  floaters.forEach(f => {
+    const a = 1 - f.t / 1.1;
+    ctx.globalAlpha = a;
+    ctx.font = '800 22px system-ui'; ctx.textAlign = 'center';
+    ctx.fillStyle = f.col;
+    ctx.fillText(f.text, f.x, f.y - f.t * 46);
+    ctx.globalAlpha = 1;
+  });
+
+  // hint
+  if (totalFlips === 0 && !dragging && bottle.state === 'rest') {
+    ctx.font = '600 14px system-ui'; ctx.fillStyle = 'rgba(232,236,244,.75)';
+    const bob = Math.sin(performance.now() / 300) * 4;
+    ctx.fillText('👆 drag back from the bottle & release', W / 2, H - 60 + bob);
+  }
+
+  // flash
+  if (flash > 0) { ctx.fillStyle = flashCol; ctx.globalAlpha = flash * 0.5; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+}
+
+/* ---------- share ---------- */
+const toastEl = document.getElementById('toast');
+function showToast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); setTimeout(() => toastEl.classList.remove('show'), 1400); }
+function buildCard() {
+  const icons = history.map(h => h === 'perfect' ? '✨' : h === 'ok' ? '🟢' : '💥').join('');
+  return `FLIP IT! Daily ${todayStr}\n${icons}\n🔥 best streak: ${best} | ✨ perfect: ${perfects}`;
+}
+document.getElementById('shareBtn').onclick = () => {
+  document.getElementById('shareGrid').textContent = '';
+  history.slice(-12).forEach(h => {
+    const s = document.createElement('span');
+    s.textContent = h === 'perfect' ? '✨' : h === 'ok' ? '🟢' : '💥';
+    document.getElementById('shareGrid').appendChild(s);
+  });
+  document.getElementById('stBest').textContent = best;
+  document.getElementById('stPerfect').textContent = perfects;
+  document.getElementById('stTotal').textContent = totalFlips;
+  document.getElementById('shareSeed').textContent = '#' + todayStr;
+  document.getElementById('shareModal').classList.remove('hidden');
+};
+function copyText(t) {
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => showToast('Copied!'), () => fallback());
+  else fallback();
+  function fallback() {
+    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); showToast('Copied!'); } catch (e) { showToast('Copy failed'); }
+    ta.remove();
+  }
+}
+document.getElementById('copyBtn').onclick = () => copyText(buildCard());
+document.getElementById('copyText').onclick = () => copyText(buildCard());
+document.getElementById('helpBtn').onclick = () => document.getElementById('help').classList.remove('hidden');
+document.getElementById('sndBtn').onclick = e => { muted = !muted; e.target.textContent = muted ? '🔇' : '🔊'; };
+
+/* ---------- loop ---------- */
+resize(); resetOnPad();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.033); last = now;
+  update(dt); draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
